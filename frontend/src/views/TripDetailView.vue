@@ -22,7 +22,7 @@
       <template v-if="!isEditing">
         <div class="flex items-start justify-between">
           <div>
-            <h1 class="text-xl font-bold mb-1" style="color: #fff">{{ trip.name }}</h1>
+            <h1 class="text-xl font-bold mb-1" style="color: var(--color-text)">{{ trip.name }}</h1>
             <p class="text-sm" style="color: var(--color-sidebar-text)">{{ trip.dates }}</p>
           </div>
           <div class="flex items-center gap-3">
@@ -32,7 +32,7 @@
             </span>
             <button
               class="px-4 py-1.5 rounded-lg text-sm font-medium transition"
-              style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.85)"
+              style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-muted)"
               @click="startEdit"
             >
               Edit
@@ -46,7 +46,7 @@
           </div>
           <div>
             <p class="text-xs" style="color: var(--color-sidebar-text)">Duration</p>
-            <p class="text-sm font-semibold mt-0.5" style="color: #fff">{{ trip.duration || '—' }}</p>
+            <p class="text-sm font-semibold mt-0.5" style="color: var(--color-text)">{{ trip.duration || '—' }}</p>
           </div>
         </div>
         <p v-if="trip.notes" class="mt-4 text-sm leading-relaxed" style="color: var(--color-sidebar-text)">
