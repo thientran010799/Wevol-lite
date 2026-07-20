@@ -110,6 +110,54 @@ function buildDisplayStrings({ start_date, end_date, raw_budget, currency }) {
   return result
 }
 
+export const CHECKLIST_CATEGORIES = ['documents', 'packing', 'booking', 'money']
+
+// Quick-start templates behind the empty-state chips — seeded in a single bulk request.
+export const CHECKLIST_TEMPLATES = {
+  documents: [
+    'Passports valid 6+ months',
+    'Visa / entry requirements checked',
+    'Travel insurance sorted',
+    'Copies of ID saved offline',
+  ],
+  packing: [
+    'Chargers & power adapter',
+    'Toiletries',
+    'Weather-appropriate clothes',
+    'Medication / first aid kit',
+  ],
+  booking: [
+    'Flights confirmed',
+    'Accommodation confirmed',
+    'Airport transfer arranged',
+    'Activity tickets booked',
+  ],
+  money: [
+    'Cash / currency exchanged',
+    'Bank notified of travel dates',
+    'Daily budget agreed',
+    'Backup payment card packed',
+  ],
+}
+
+const MAX_CHECKLIST_TITLE = 255
+
+// Converts an API checklist item (camelCase) → store shape (snake_case)
+function normalizeChecklistItem(i) {
+  return {
+    id:       i.id,
+    title:    i.title || '',
+    category: i.category || null,
+    is_done:  !!i.isDone,
+  }
+}
+
+function normalizeChecklist(items) {
+  return [...(items || [])]
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .map(normalizeChecklistItem)
+}
+
 // Converts API response (camelCase, flat stops[]) → store shape (snake_case, days[])
 function normalizeTrip(t) {
   const start_date = t.startDate || null
@@ -153,6 +201,7 @@ function normalizeTrip(t) {
     currency,
     notes:      t.notes      || null,
     days,
+    checklist:  normalizeChecklist(t.checklist),
   }
 }
 
@@ -208,6 +257,7 @@ export const useTripStore = defineStore('trip', () => {
         currency:   payload.currency || 'VND',
         notes:      payload.notes   || null,
         days:       [],
+        checklist:  [],
       }
       trips.value.unshift(trip)
       return trip
@@ -232,11 +282,15 @@ export const useTripStore = defineStore('trip', () => {
         currency:  payload.currency,
         notes:     payload.notes || null,
       })
-      // merge normalized response but preserve local days (stops unchanged by this call)
+      // merge normalized response but preserve local days + checklist (untouched by this call)
       const normalized = normalizeTrip(data)
       const idx = trips.value.findIndex(t => String(t.id) === String(id))
       if (idx !== -1) {
-        trips.value[idx] = { ...normalized, days: trips.value[idx].days }
+        trips.value[idx] = {
+          ...normalized,
+          days:      trips.value[idx].days,
+          checklist: trips.value[idx].checklist,
+        }
       }
       return trips.value[idx]
     } catch {
@@ -370,6 +424,161 @@ export const useTripStore = defineStore('trip', () => {
     }).catch(() => {})
   }
 
+  // ── Checklist ───────────────────────────────────────────────────────────────
+  // Unlike the stop actions above (fire-and-forget), these revert their optimistic
+  // update and throw on failure so the view can surface the error to the user.
+
+  function findTrip(tripId) {
+    return trips.value.find(t => String(t.id) === String(tripId))
+  }
+
+  function ensureChecklist(trip) {
+    if (!Array.isArray(trip.checklist)) trip.checklist = []
+    return trip.checklist
+  }
+
+  function validateTitle(title) {
+    const clean = (title || '').trim()
+    if (!clean) return null
+    if (clean.length > MAX_CHECKLIST_TITLE) {
+      throw new Error(`Keep it under ${MAX_CHECKLIST_TITLE} characters.`)
+    }
+    return clean
+  }
+
+  async function fetchChecklist(tripId) {
+    const trip = findTrip(tripId)
+    if (!trip) return
+    const { data } = await api.get(`/trips/${tripId}/checklist`)
+    trip.checklist = normalizeChecklist(data)
+  }
+
+  async function addChecklistItem(tripId, title, category = null) {
+    const trip = findTrip(tripId)
+    if (!trip) return null
+    const clean = validateTitle(title)
+    if (!clean) return null
+
+    const list = ensureChecklist(trip)
+    const tempId = crypto.randomUUID()
+    const optimistic = { id: tempId, title: clean, category: category || null, is_done: false }
+    list.push(optimistic)
+
+    try {
+      const { data } = await api.post(`/trips/${tripId}/checklist`, {
+        title:    clean,
+        category: category || null,
+      })
+      const idx = list.findIndex(i => i.id === tempId)
+      if (idx !== -1) list[idx] = normalizeChecklistItem(data)
+      return list[idx] || optimistic
+    } catch {
+      trip.checklist = list.filter(i => i.id !== tempId)
+      throw new Error('Could not add that item. Please try again.')
+    }
+  }
+
+  async function seedChecklistTemplate(tripId, category) {
+    const trip = findTrip(tripId)
+    if (!trip) return
+    const titles = CHECKLIST_TEMPLATES[category]
+    if (!titles) return
+    try {
+      const { data } = await api.post(`/trips/${tripId}/checklist/bulk`, {
+        items: titles.map(title => ({ title, category })),
+      })
+      ensureChecklist(trip).push(...normalizeChecklist(data))
+    } catch {
+      throw new Error('Could not add those items. Please try again.')
+    }
+  }
+
+  async function updateChecklistTitle(tripId, itemId, title) {
+    const trip = findTrip(tripId)
+    if (!trip) return
+    const item = ensureChecklist(trip).find(i => String(i.id) === String(itemId))
+    if (!item) return
+    const clean = validateTitle(title)
+    if (!clean || clean === item.title) return
+
+    const previous = item.title
+    item.title = clean
+    try {
+      await api.put(`/trips/${tripId}/checklist/${itemId}`, { title: clean })
+    } catch {
+      item.title = previous
+      throw new Error('Could not rename that item. Change reverted.')
+    }
+  }
+
+  async function updateChecklistCategory(tripId, itemId, category) {
+    const trip = findTrip(tripId)
+    if (!trip) return
+    const item = ensureChecklist(trip).find(i => String(i.id) === String(itemId))
+    if (!item) return
+    const next = category && CHECKLIST_CATEGORIES.includes(category) ? category : null
+    if (next === item.category) return
+
+    const previous = item.category
+    item.category = next
+    try {
+      // The backend treats null as "leave unchanged" on partial updates, so an
+      // empty string — not null — is what actually clears the category.
+      await api.put(`/trips/${tripId}/checklist/${itemId}`, { category: next ?? '' })
+    } catch {
+      item.category = previous
+      throw new Error('Could not update that tag. Change reverted.')
+    }
+  }
+
+  // Optimistic: flips immediately, reverts and throws if the persist fails.
+  async function toggleChecklistItem(tripId, itemId) {
+    const trip = findTrip(tripId)
+    if (!trip) return
+    const item = ensureChecklist(trip).find(i => String(i.id) === String(itemId))
+    if (!item) return
+
+    const previous = item.is_done
+    item.is_done = !previous
+    try {
+      await api.put(`/trips/${tripId}/checklist/${itemId}`, { isDone: item.is_done })
+    } catch {
+      item.is_done = previous
+      throw new Error('Could not save that change. Item reverted.')
+    }
+  }
+
+  async function removeChecklistItem(tripId, itemId) {
+    const trip = findTrip(tripId)
+    if (!trip) return
+    const list = ensureChecklist(trip)
+    const idx = list.findIndex(i => String(i.id) === String(itemId))
+    if (idx === -1) return
+
+    const [removed] = list.splice(idx, 1)
+    try {
+      await api.delete(`/trips/${tripId}/checklist/${itemId}`)
+    } catch {
+      list.splice(idx, 0, removed)
+      throw new Error('Could not delete that item. Please try again.')
+    }
+  }
+
+  // `items` is the already-reordered array (vuedraggable mutates it in place).
+  // `previous` is a snapshot taken before the drag, used to restore on failure.
+  async function persistChecklistOrder(tripId, items, previous) {
+    const trip = findTrip(tripId)
+    if (!trip) return
+    try {
+      await api.put(`/trips/${tripId}/checklist/reorder`, {
+        itemIds: items.map(i => i.id),
+      })
+    } catch {
+      if (previous) trip.checklist = previous
+      throw new Error('Could not save the new order. Order reverted.')
+    }
+  }
+
   async function remove(id) {
     try {
       await api.delete(`/trips/${id}`)
@@ -379,5 +588,10 @@ export const useTripStore = defineStore('trip', () => {
     trips.value = trips.value.filter(t => String(t.id) !== String(id))
   }
 
-  return { trips, loading, fetchAll, getById, create, update, addDay, addStop, updateStop, removeStop, removeDay, persistStopOrder, remove }
+  return {
+    trips, loading, fetchAll, getById, create, update,
+    addDay, addStop, updateStop, removeStop, removeDay, persistStopOrder, remove,
+    fetchChecklist, addChecklistItem, seedChecklistTemplate, updateChecklistTitle,
+    updateChecklistCategory, toggleChecklistItem, removeChecklistItem, persistChecklistOrder,
+  }
 })

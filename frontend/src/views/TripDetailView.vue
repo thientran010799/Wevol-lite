@@ -238,6 +238,211 @@
       </p>
     </div>
 
+    <!-- Preparation checklist -->
+    <div
+      class="rounded-xl px-6 py-5 mb-6"
+      style="background: var(--color-surface); border: 1px solid var(--color-border)"
+    >
+      <div class="flex items-center justify-between mb-3">
+        <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">
+          Preparation
+        </p>
+        <p v-if="checklist.length" class="text-xs font-medium" style="color: var(--color-text-muted)">
+          {{ preparedDone }}/{{ checklist.length }} done
+        </p>
+      </div>
+
+      <!-- Progress bar -->
+      <div
+        v-if="checklist.length"
+        class="rounded-full overflow-hidden mb-4"
+        style="height: 6px; background: var(--color-border)"
+      >
+        <div
+          class="h-full rounded-full transition-all"
+          :style="{ width: preparedPct + '%', background: 'var(--color-primary)' }"
+        />
+      </div>
+
+      <!-- Error banner -->
+      <p v-if="checklistError" class="text-xs mb-3" style="color: #e05050">{{ checklistError }}</p>
+
+      <!-- Empty state + quick-start templates -->
+      <div v-if="!checklist.length" class="py-4 flex flex-col items-center gap-3">
+        <p class="text-sm" style="color: var(--color-text-muted)">Nothing to prepare yet</p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button
+            v-for="cat in categoryList"
+            :key="cat.value"
+            class="text-xs font-medium px-3 py-1.5 rounded-lg transition disabled:opacity-50"
+            style="border: 0.5px dashed var(--color-primary); color: var(--color-primary-dark); background: var(--color-bg)"
+            :disabled="seedingCategory !== null"
+            @click="seedTemplate(cat.value)"
+          >
+            {{ cat.emoji }} {{ cat.label }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Items (draggable) -->
+      <draggable
+        v-else
+        :list="checklist"
+        item-key="id"
+        handle=".prep-drag-handle"
+        class="space-y-0.5"
+        @start="captureChecklistOrder"
+        @end="persistChecklistOrder"
+      >
+        <template #item="{ element: item }">
+          <div class="group flex items-center gap-2 rounded-lg px-2 py-1.5 -mx-2 transition">
+            <!-- Drag handle -->
+            <div
+              class="prep-drag-handle cursor-grab opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+              style="color: var(--color-border); touch-action: none"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="9" cy="6" r="2"/><circle cx="15" cy="6" r="2"/>
+                <circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/>
+                <circle cx="9" cy="18" r="2"/><circle cx="15" cy="18" r="2"/>
+              </svg>
+            </div>
+
+            <!-- Circular checkbox -->
+            <button
+              class="w-[18px] h-[18px] rounded-full shrink-0 flex items-center justify-center transition"
+              :style="item.is_done
+                ? 'background: var(--color-primary); border: 1.5px solid var(--color-primary)'
+                : 'background: transparent; border: 1.5px solid var(--color-border)'"
+              :title="item.is_done ? 'Mark as not done' : 'Mark as done'"
+              @click="toggleItem(item)"
+            >
+              <svg
+                v-if="item.is_done"
+                xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24"
+                fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
+              >
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </button>
+
+            <!-- Title: inline edit -->
+            <input
+              v-if="editingItemId === item.id"
+              :ref="setEditInputEl"
+              v-model="editingTitle"
+              type="text"
+              maxlength="255"
+              class="flex-1 min-w-0 text-sm rounded-md px-2 py-0.5 outline-none"
+              style="background: var(--color-bg); border: 1px solid var(--color-primary); color: var(--color-text)"
+              @keydown.enter.prevent="commitEdit(item)"
+              @keydown.esc="cancelItemEdit"
+              @blur="commitEdit(item)"
+            />
+            <button
+              v-else
+              class="flex-1 min-w-0 text-left text-sm truncate"
+              :style="item.is_done
+                ? 'color: var(--color-text-muted); text-decoration: line-through'
+                : 'color: var(--color-text)'"
+              title="Click to rename"
+              @click="startItemEdit(item)"
+            >
+              {{ item.title }}
+            </button>
+
+            <!-- Category chip / picker -->
+            <div class="relative shrink-0">
+              <button
+                v-if="item.category"
+                class="text-[11px] px-2 py-0.5 rounded-full font-medium transition"
+                style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-muted)"
+                title="Change tag"
+                @click="openCategoryMenu(item.id)"
+              >
+                {{ chipFor(item.category).emoji }} {{ chipFor(item.category).label }}
+              </button>
+              <button
+                v-else
+                class="text-[11px] px-2 py-0.5 rounded-full font-medium transition opacity-0 group-hover:opacity-100"
+                style="border: 1px dashed var(--color-border); color: var(--color-text-muted); background: transparent"
+                title="Add tag"
+                @click="openCategoryMenu(item.id)"
+              >
+                + Tag
+              </button>
+
+              <div
+                v-if="categoryMenuFor === item.id"
+                class="absolute right-0 top-full mt-1 z-20 rounded-lg py-1 min-w-[140px]"
+                style="background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: 0 8px 20px rgba(0,0,0,0.12)"
+              >
+                <button
+                  v-for="cat in categoryList"
+                  :key="cat.value"
+                  class="w-full text-left text-xs px-3 py-1.5 transition hover:opacity-70"
+                  style="color: var(--color-text); background: transparent"
+                  @click="setCategory(item, cat.value)"
+                >
+                  {{ cat.emoji }} {{ cat.label }}
+                </button>
+                <button
+                  v-if="item.category"
+                  class="w-full text-left text-xs px-3 py-1.5 transition hover:opacity-70"
+                  style="color: var(--color-text-muted); background: transparent"
+                  @click="setCategory(item, null)"
+                >
+                  Clear tag
+                </button>
+              </div>
+            </div>
+
+            <!-- Delete -->
+            <button
+              class="p-1 rounded-lg shrink-0 transition opacity-0 group-hover:opacity-100"
+              style="color: #e07070"
+              title="Delete item"
+              @click="deleteItem(item)"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+                   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6"/><path d="M14 11v6"/>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+              </svg>
+            </button>
+          </div>
+        </template>
+      </draggable>
+
+      <!-- Inline add row (pinned at the bottom) -->
+      <div class="flex items-center gap-2 mt-2 px-2 -mx-2">
+        <div class="w-3 shrink-0" />
+        <div
+          class="w-[18px] h-[18px] rounded-full shrink-0"
+          style="border: 1.5px dashed var(--color-border)"
+        />
+        <input
+          ref="addInputEl"
+          v-model="newItemTitle"
+          type="text"
+          placeholder="Add an item…"
+          class="flex-1 min-w-0 text-sm rounded-md px-2 py-1 outline-none bg-transparent"
+          style="color: var(--color-text); border: 1px solid transparent"
+          @keydown.enter.prevent="submitNewItem"
+          @focus="checklistError = ''"
+        />
+      </div>
+
+      <!-- Click-away backdrop for the category menu -->
+      <div
+        v-if="categoryMenuFor"
+        class="fixed inset-0 z-10"
+        @click="categoryMenuFor = null"
+      />
+    </div>
+
     <!-- Itinerary section -->
     <div>
       <div class="flex items-center justify-between mb-4">
@@ -427,11 +632,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import draggable from 'vuedraggable'
-import { useTripStore } from '@/stores/trip'
+import { useTripStore, CHECKLIST_CATEGORIES } from '@/stores/trip'
 import AddStopDialog from '@/components/AddStopDialog.vue'
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog.vue'
 import DiscardConfirmDialog from '@/components/DiscardConfirmDialog.vue'
@@ -441,6 +646,11 @@ const props = defineProps({ id: { type: String, required: true } })
 const router = useRouter()
 const tripStore = useTripStore()
 const trip = computed(() => tripStore.getById(props.id))
+
+// Deep-linking / full reload lands here with an empty store — load the trips once.
+onMounted(() => {
+  if (!trip.value && !tripStore.loading) tripStore.fetchAll()
+})
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const typeEmoji = { hotel: '🏨', flight: '✈️', food: '🍜', activity: '🎯' }
@@ -638,5 +848,143 @@ function confirmDeleteDay() {
   if (deleteDayTarget.value == null) return
   tripStore.removeDay(props.id, deleteDayTarget.value)
   deleteDayTarget.value = null
+}
+
+// ── Preparation checklist ─────────────────────────────────────────────────────
+const categoryMeta = {
+  documents: { emoji: '📄', label: 'Documents' },
+  packing:   { emoji: '🧳', label: 'Packing'   },
+  booking:   { emoji: '🎫', label: 'Bookings'  },
+  money:     { emoji: '💰', label: 'Money'     },
+}
+const categoryList = CHECKLIST_CATEGORIES.map(value => ({ value, ...categoryMeta[value] }))
+// Defensive: never crash on a category the UI doesn't know about.
+const chipFor = (value) => categoryMeta[value] || { emoji: '🏷️', label: value }
+
+const checklist = computed(() => trip.value?.checklist || [])
+const preparedDone = computed(() => checklist.value.filter(i => i.is_done).length)
+const preparedPct = computed(() =>
+  checklist.value.length ? Math.round((preparedDone.value / checklist.value.length) * 100) : 0
+)
+
+const checklistError = ref('')
+const newItemTitle = ref('')
+const addInputEl = ref(null)
+const seedingCategory = ref(null)
+const editingItemId = ref(null)
+const editingTitle = ref('')
+const editInputEl = ref(null)
+function setEditInputEl(el) { if (el) editInputEl.value = el }
+const categoryMenuFor = ref(null)
+const orderBeforeDrag = ref(null)
+
+function reportChecklistError(e) {
+  checklistError.value = e?.message || 'Something went wrong. Please try again.'
+}
+
+async function submitNewItem() {
+  const title = newItemTitle.value.trim()
+  if (!title) return                       // whitespace-only → no request
+  checklistError.value = ''
+  if (title.length > 255) {
+    checklistError.value = 'Keep it under 255 characters.'
+    return
+  }
+  newItemTitle.value = ''
+  try {
+    await tripStore.addChecklistItem(props.id, title)
+  } catch (e) {
+    newItemTitle.value = title
+    reportChecklistError(e)
+  } finally {
+    // keep focus so several items can be added in a row
+    await nextTick()
+    addInputEl.value?.focus()
+  }
+}
+
+async function seedTemplate(category) {
+  checklistError.value = ''
+  seedingCategory.value = category
+  try {
+    await tripStore.seedChecklistTemplate(props.id, category)
+  } catch (e) {
+    reportChecklistError(e)
+  } finally {
+    seedingCategory.value = null
+  }
+}
+
+async function toggleItem(item) {
+  checklistError.value = ''
+  try {
+    await tripStore.toggleChecklistItem(props.id, item.id)
+  } catch (e) {
+    reportChecklistError(e)
+  }
+}
+
+async function deleteItem(item) {
+  checklistError.value = ''
+  try {
+    await tripStore.removeChecklistItem(props.id, item.id)
+  } catch (e) {
+    reportChecklistError(e)
+  }
+}
+
+async function startItemEdit(item) {
+  checklistError.value = ''
+  editingItemId.value = item.id
+  editingTitle.value = item.title
+  await nextTick()
+  editInputEl.value?.focus()
+  editInputEl.value?.select()
+}
+
+function cancelItemEdit() {
+  editingItemId.value = null
+  editingTitle.value = ''
+}
+
+async function commitEdit(item) {
+  if (editingItemId.value !== item.id) return
+  const title = editingTitle.value.trim()
+  cancelItemEdit()
+  if (!title || title === item.title) return
+  try {
+    await tripStore.updateChecklistTitle(props.id, item.id, title)
+  } catch (e) {
+    reportChecklistError(e)
+  }
+}
+
+function openCategoryMenu(itemId) {
+  categoryMenuFor.value = categoryMenuFor.value === itemId ? null : itemId
+}
+
+async function setCategory(item, category) {
+  categoryMenuFor.value = null
+  checklistError.value = ''
+  try {
+    await tripStore.updateChecklistCategory(props.id, item.id, category)
+  } catch (e) {
+    reportChecklistError(e)
+  }
+}
+
+function captureChecklistOrder() {
+  orderBeforeDrag.value = [...checklist.value]
+}
+
+async function persistChecklistOrder() {
+  checklistError.value = ''
+  try {
+    await tripStore.persistChecklistOrder(props.id, checklist.value, orderBeforeDrag.value)
+  } catch (e) {
+    reportChecklistError(e)
+  } finally {
+    orderBeforeDrag.value = null
+  }
 }
 </script>

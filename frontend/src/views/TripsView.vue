@@ -92,6 +92,20 @@
               {{ trip.budget }}
             </p>
           </div>
+          <!-- Preparation progress — omitted entirely when the trip has no checklist -->
+          <div v-if="trip.checklist && trip.checklist.length" class="mt-3">
+            <div class="flex items-center justify-between mb-1">
+              <p class="text-xs" style="color: var(--muted-foreground)">
+                {{ preparedCount(trip) }}/{{ trip.checklist.length }} prepared
+              </p>
+            </div>
+            <div class="rounded-full overflow-hidden" style="height: 4px; background: var(--border)">
+              <div
+                class="h-full rounded-full transition-all"
+                :style="{ width: preparedPct(trip) + '%', background: 'var(--color-primary)' }"
+              />
+            </div>
+          </div>
         </router-link>
       </div>
     </template>
@@ -121,6 +135,15 @@ const statusColor = {
   confirmed: '#a8e2b4', // soft green — no theme token
   ongoing:   '#f9c784', // soft amber — no theme token
   done:      '#c4c4c4', // neutral gray — no theme token
+}
+
+function preparedCount(trip) {
+  return (trip.checklist || []).filter(i => i.is_done).length
+}
+
+function preparedPct(trip) {
+  const total = (trip.checklist || []).length
+  return total ? Math.round((preparedCount(trip) / total) * 100) : 0
 }
 
 const today = dayjs().format('YYYY-MM-DD')
