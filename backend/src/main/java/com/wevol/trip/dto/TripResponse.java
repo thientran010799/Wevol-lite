@@ -18,6 +18,7 @@ public record TripResponse(
         BigDecimal budget,
         String currency,
         List<TripStopResponse> stops,
+        List<TripChecklistItemResponse> checklist,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {}

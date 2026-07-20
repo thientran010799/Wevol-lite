@@ -78,4 +78,44 @@ public class TripController {
         tripService.reorderStops(tripId, request);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/{tripId}/checklist")
+    public ResponseEntity<List<TripChecklistItemResponse>> listChecklist(@PathVariable UUID tripId) {
+        return ResponseEntity.ok(tripService.findChecklist(tripId));
+    }
+
+    @PostMapping("/{tripId}/checklist")
+    public ResponseEntity<TripChecklistItemResponse> addChecklistItem(
+            @PathVariable UUID tripId,
+            @Valid @RequestBody CreateChecklistItemRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(tripService.addChecklistItem(tripId, request));
+    }
+
+    @PostMapping("/{tripId}/checklist/bulk")
+    public ResponseEntity<List<TripChecklistItemResponse>> addChecklistItems(
+            @PathVariable UUID tripId,
+            @Valid @RequestBody BulkCreateChecklistItemsRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(tripService.addChecklistItems(tripId, request));
+    }
+
+    @PutMapping("/{tripId}/checklist/reorder")
+    public ResponseEntity<Void> reorderChecklist(@PathVariable UUID tripId,
+                                                  @RequestBody ReorderChecklistRequest request) {
+        tripService.reorderChecklist(tripId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/{tripId}/checklist/{itemId}")
+    public ResponseEntity<TripChecklistItemResponse> updateChecklistItem(
+            @PathVariable UUID tripId,
+            @PathVariable UUID itemId,
+            @Valid @RequestBody UpdateChecklistItemRequest request) {
+        return ResponseEntity.ok(tripService.updateChecklistItem(tripId, itemId, request));
+    }
+
+    @DeleteMapping("/{tripId}/checklist/{itemId}")
+    public ResponseEntity<Void> deleteChecklistItem(@PathVariable UUID tripId, @PathVariable UUID itemId) {
+        tripService.deleteChecklistItem(tripId, itemId);
+        return ResponseEntity.noContent().build();
+    }
 }

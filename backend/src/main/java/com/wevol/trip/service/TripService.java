@@ -4,7 +4,9 @@ import com.wevol.config.AppConstants;
 import com.wevol.exception.AppException;
 import com.wevol.trip.dto.*;
 import com.wevol.trip.entity.Trip;
+import com.wevol.trip.entity.TripChecklistItem;
 import com.wevol.trip.entity.TripStop;
+import com.wevol.trip.repository.TripChecklistItemRepository;
 import com.wevol.trip.repository.TripRepository;
 import com.wevol.trip.repository.TripStopRepository;
 import org.springframework.http.HttpStatus;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,10 +25,14 @@ public class TripService {
 
     private final TripRepository tripRepository;
     private final TripStopRepository stopRepository;
+    private final TripChecklistItemRepository checklistRepository;
 
-    public TripService(TripRepository tripRepository, TripStopRepository stopRepository) {
+    public TripService(TripRepository tripRepository,
+                       TripStopRepository stopRepository,
+                       TripChecklistItemRepository checklistRepository) {
         this.tripRepository = tripRepository;
         this.stopRepository = stopRepository;
+        this.checklistRepository = checklistRepository;
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +116,88 @@ public class TripService {
         }
     }
 
+    // --- Preparation checklist ---
+
+    @Transactional(readOnly = true)
+    public List<TripChecklistItemResponse> findChecklist(UUID tripId) {
+        requireTrip(tripId);
+        return checklistRepository.findByTripIdOrderByPositionAsc(tripId)
+                .stream().map(this::toChecklistItemResponse).toList();
+    }
+
+    public TripChecklistItemResponse addChecklistItem(UUID tripId, CreateChecklistItemRequest request) {
+        Trip trip = requireTrip(tripId);
+        int nextPosition = checklistRepository.findMaxPositionByTripId(tripId) + 1;
+        TripChecklistItem item = newChecklistItem(trip, request, nextPosition);
+        checklistRepository.save(item);
+        return toChecklistItemResponse(item);
+    }
+
+    public List<TripChecklistItemResponse> addChecklistItems(UUID tripId, BulkCreateChecklistItemsRequest request) {
+        Trip trip = requireTrip(tripId);
+        int nextPosition = checklistRepository.findMaxPositionByTripId(tripId) + 1;
+        List<TripChecklistItem> created = new ArrayList<>();
+        for (CreateChecklistItemRequest itemRequest : request.items()) {
+            created.add(newChecklistItem(trip, itemRequest, nextPosition++));
+        }
+        checklistRepository.saveAll(created);
+        return created.stream().map(this::toChecklistItemResponse).toList();
+    }
+
+    public TripChecklistItemResponse updateChecklistItem(UUID tripId, UUID itemId,
+                                                         UpdateChecklistItemRequest request) {
+        requireTrip(tripId);
+        TripChecklistItem item = requireChecklistItem(tripId, itemId);
+        if (request.title() != null) {
+            String title = request.title().trim();
+            if (title.isEmpty()) {
+                throw new AppException(HttpStatus.BAD_REQUEST, "Title is required");
+            }
+            item.setTitle(title);
+        }
+        if (request.category() != null) {
+            String category = request.category().trim();
+            item.setCategory(category.isEmpty() ? null : category);
+        }
+        if (request.isDone() != null) {
+            item.setDone(request.isDone());
+        }
+        checklistRepository.saveAndFlush(item);
+        return toChecklistItemResponse(item);
+    }
+
+    public void deleteChecklistItem(UUID tripId, UUID itemId) {
+        requireTrip(tripId);
+        checklistRepository.delete(requireChecklistItem(tripId, itemId));
+    }
+
+    public void reorderChecklist(UUID tripId, ReorderChecklistRequest request) {
+        requireTrip(tripId);
+        List<UUID> itemIds = request.itemIds();
+        for (int i = 0; i < itemIds.size(); i++) {
+            final int pos = i;
+            checklistRepository.findByIdAndTripId(itemIds.get(i), tripId).ifPresent(item -> {
+                item.setPosition(pos);
+                checklistRepository.save(item);
+            });
+        }
+    }
+
+    private TripChecklistItem newChecklistItem(Trip trip, CreateChecklistItemRequest request, int position) {
+        TripChecklistItem item = new TripChecklistItem();
+        item.setTrip(trip);
+        item.setTitle(request.title().trim());
+        item.setCategory(request.category());
+        item.setDone(false);
+        item.setPosition(position);
+        return item;
+    }
+
+    private TripChecklistItem requireChecklistItem(UUID tripId, UUID itemId) {
+        return checklistRepository.findByIdAndTripId(itemId, tripId)
+                .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Checklist item not found"));
+    }
+
     private Trip requireTrip(UUID tripId) {
         return tripRepository.findByIdAndCoupleId(tripId, AppConstants.COUPLE_ID)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Trip not found"));
@@ -138,10 +227,18 @@ public class TripService {
 
     private TripResponse toResponse(Trip trip) {
         List<TripStopResponse> stops = trip.getStops().stream().map(this::toStopResponse).toList();
+        List<TripChecklistItemResponse> checklist = trip.getChecklistItems().stream()
+                .map(this::toChecklistItemResponse).toList();
         return new TripResponse(trip.getId(), trip.getCoupleId(), trip.getCreatedBy(),
                 trip.getName(), trip.getStartDate(), trip.getEndDate(),
                 trip.getStatus(), trip.getNotes(), trip.getBudget(), trip.getCurrency(),
-                stops, trip.getCreatedAt(), trip.getUpdatedAt());
+                stops, checklist, trip.getCreatedAt(), trip.getUpdatedAt());
+    }
+
+    private TripChecklistItemResponse toChecklistItemResponse(TripChecklistItem item) {
+        return new TripChecklistItemResponse(item.getId(), item.getTrip().getId(),
+                item.getTitle(), item.getCategory(), item.isDone(), item.getPosition(),
+                item.getCreatedAt(), item.getUpdatedAt());
     }
 
     private TripStopResponse toStopResponse(TripStop stop) {
