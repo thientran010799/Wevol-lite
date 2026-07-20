@@ -43,7 +43,8 @@ Browser
         ├── /api/memories
         ├── /api/media + /api/albums
         ├── /api/trips
-        └── /api/search
+        ├── /api/search
+        └── /api/couple
               │
               ├── Neon PostgreSQL (all tables in public schema)
               └── Cloudflare R2 (photo storage, presigned URLs)
@@ -115,13 +116,15 @@ Wevol-lite/
 │       │   ├── memory/                    ← Memory CRUD
 │       │   ├── media/                     ← Album CRUD + R2 presign/confirm
 │       │   ├── trip/                      ← Trip + TripStop CRUD
-│       │   └── search/                    ← Full-text search (PostgreSQL tsvector)
+│       │   ├── search/                    ← Full-text search (PostgreSQL tsvector)
+│       │   └── couple/                    ← Couple profile (name, start_date, anniversary)
 │       └── resources/
 │           ├── application.yml
 │           └── db/migration/
 │               ├── V1__init_schema.sql    ← all tables
 │               ├── V2__add_url_to_memory_media.sql
-│               └── V3__add_search_vectors.sql  ← tsvector + triggers
+│               ├── V3__add_search_vectors.sql  ← tsvector + triggers
+│               └── V4__add_couples_table.sql   ← couples table + seed row
 └── frontend/
     ├── vercel.json                        ← SPA rewrite rule
     ├── vite.config.js                     ← proxy /api → backend
@@ -132,7 +135,7 @@ Wevol-lite/
         ├── api/axios.js                   ← plain axios, no JWT interceptor
         ├── router/index.js                ← no auth guards
         ├── stores/
-        │   ├── auth.js                    ← stub: couple name/start_date only
+        │   ├── auth.js                    ← couple profile, persisted via GET/PUT /api/couple
         │   ├── memory.js
         │   ├── gallery.js
         │   ├── media.js
@@ -161,7 +164,7 @@ Wevol-lite/
             ├── GalleryFolderView.vue      ← photos inside album
             ├── TripsView.vue
             ├── TripDetailView.vue         ← itinerary + stops + budget
-            └── ProfileView.vue            ← set couple name + start date
+            └── ProfileView.vue            ← set couple name + start date + anniversary (persisted)
 ```
 
 ---
@@ -222,6 +225,16 @@ Wevol-lite/
 | media_id | UUID FK → media | composite PK |
 | added_at | TIMESTAMP | |
 
+### couples
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | always COUPLE_ID constant (single seeded row) |
+| name | VARCHAR(255) | default `'Us'`, NOT NULL |
+| start_date | DATE | nullable — drives days-together counter |
+| anniversary | DATE | nullable |
+| created_at | TIMESTAMP | |
+| updated_at | TIMESTAMP | |
+
 ### trips
 | Column | Type | Notes |
 |---|---|---|
@@ -254,6 +267,21 @@ Wevol-lite/
 | currency | VARCHAR(10) | default VND |
 | position | INT | for drag-and-drop ordering |
 | created_at | TIMESTAMP | |
+
+### trip_checklist_items
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| trip_id | UUID FK → trips | cascade delete |
+| title | VARCHAR(255) | required |
+| category | VARCHAR(50) | optional — documents / packing / booking / money |
+| is_done | BOOLEAN | NOT NULL, default false |
+| position | INT | NOT NULL, default 0 — drag-and-drop ordering |
+| created_at | TIMESTAMP | |
+| updated_at | TIMESTAMP | |
+
+Indexed on `(trip_id, position)`. Ordering is by `position` only — completed
+items are never re-sorted.
 
 ---
 
@@ -302,6 +330,19 @@ All endpoints are public (no auth header required).
 | DELETE | `/api/trips/{tripId}/stops/{stopId}` | Delete stop |
 | DELETE | `/api/trips/{tripId}/days/{dayNumber}` | Delete entire day |
 | PUT | `/api/trips/{tripId}/stops/reorder` | Reorder stops (drag-drop) |
+| GET | `/api/trips/{tripId}/checklist` | List preparation checklist items (ordered by position) |
+| POST | `/api/trips/{tripId}/checklist` | Add a checklist item (appended at end) |
+| POST | `/api/trips/{tripId}/checklist/bulk` | Add several checklist items in one request (template chips) |
+| PUT | `/api/trips/{tripId}/checklist/{itemId}` | Partial update of an item (title / category / isDone) |
+| DELETE | `/api/trips/{tripId}/checklist/{itemId}` | Delete a checklist item |
+| PUT | `/api/trips/{tripId}/checklist/reorder` | Reorder checklist items (drag-drop) |
+
+`TripResponse` embeds the checklist as `checklist: TripChecklistItemResponse[]`
+(alongside `stops`), ordered by `position`, for **both** `GET /api/trips` and
+`GET /api/trips/{id}` — so the trips list gets its readiness counts with no extra
+request. Item shape: `{ id, tripId, title, category, isDone, position, createdAt,
+updatedAt }`. `category`, when present, must be one of `documents`, `packing`,
+`booking`, `money`. An `itemId` that does not belong to `tripId` → `404`.
 
 ### Search — `/api/search`
 | Method | Path | Description |
@@ -310,25 +351,35 @@ All endpoints are public (no auth header required).
 
 `type` values: `all`, `memories`, `trips`. Min query length: 2 chars. Uses PostgreSQL `tsvector` full-text search.
 
+### Couple — `/api/couple`
+| Method | Path | Description |
+|---|---|---|
+| GET | `/api/couple` | Get the couple profile (name, startDate, anniversary) |
+| PUT | `/api/couple` | Update the couple profile |
+
+Operates on the single seeded couple row (COUPLE_ID). Response shape:
+`{ name, startDate, anniversary }`.
+
 ---
 
-## 9. Frontend Auth Store (Stub)
+## 9. Frontend Auth Store
 
-`src/stores/auth.js` is a minimal stub — no API calls, no localStorage. It holds couple display info only.
+`src/stores/auth.js` holds the couple profile and syncs it with the backend via
+`/api/couple`. It is **persisted** (no longer an in-memory stub).
 
 **Available state/actions:**
 ```js
 auth.couple          // { start_date, name, anniversary }
 auth.initials        // always "We"
 auth.coupleName      // couple.name or "Us"
-auth.setStartDate(date)    // update start_date
-auth.updateCouple(data)    // merge any couple fields
+auth.fetchCouple()         // GET /api/couple → load into store
+auth.setStartDate(date)    // update start_date locally
+auth.updateCouple(data)    // PUT /api/couple → persist, then update store
 ```
 
 DashboardView and TimelineView use `auth.couple.start_date` for the days-together counter.
-ProfileView lets the user set `couple.name` and `couple.start_date` locally (in-memory only, resets on page reload).
-
-> **Known limitation:** Profile changes are not persisted to a database. If persistence is needed, add a `/api/couple` endpoint in the backend.
+ProfileView lets the user set `couple.name`, `couple.start_date`, and
+`couple.anniversary`; changes are saved via `updateCouple` and survive reloads.
 
 ---
 
@@ -387,13 +438,12 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 | Photo upload | `GalleryView.vue`, `GalleryFolderView.vue`, `media/` backend | Presigned R2 upload, album management |
 | Trip planning | `TripsView.vue`, `TripDetailView.vue`, `trip/` backend | Day-by-day stops, budget tracker, drag-drop reorder |
 | Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | Searches memories + trips via tsvector |
-| Profile | `ProfileView.vue` | Set couple name and start date (in-memory only) |
+| Profile | `ProfileView.vue`, `stores/auth.js`, `couple/` backend | Set couple name, start date, anniversary; persisted via GET/PUT `/api/couple` |
 
 ---
 
 ## 14. Known Gaps / Future Work
 
-- Profile/couple settings are in-memory only (not persisted). Add `GET/PUT /api/couple` endpoint if needed.
 - No real-time sync between partners (both must refresh to see each other's changes).
 - Search requires at least 2 characters.
 - `created_by` / `uploaded_by` columns exist in DB but are unused in UI (always USER_ID).

@@ -51,6 +51,10 @@ public class Trip {
     @OrderBy("dayNumber ASC, position ASC")
     private List<TripStop> stops = new ArrayList<>();
 
+    @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    private List<TripChecklistItem> checklistItems = new ArrayList<>();
+
     @PrePersist
     void prePersist() {
         createdAt = LocalDateTime.now();
@@ -86,4 +90,5 @@ public class Trip {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public List<TripStop> getStops() { return stops; }
+    public List<TripChecklistItem> getChecklistItems() { return checklistItems; }
 }
