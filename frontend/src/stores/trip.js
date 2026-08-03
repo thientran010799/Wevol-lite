@@ -418,15 +418,26 @@ export const useTripStore = defineStore('trip', () => {
     api.delete(`/trips/${tripId}/days/${dayNumber}`).catch(() => {})
   }
 
-  function persistStopOrder(tripId, dayNumber, stops) {
-    api.put(`/trips/${tripId}/stops/reorder`, {
-      stopIds: stops.map(s => s.id),
-    }).catch(() => {})
+  // `stops` is the already-reordered array for the day (vuedraggable mutates it
+  // in place). `previous` is a snapshot taken before the drag; on failure the
+  // day is restored to it and the error is thrown so the view can surface it.
+  async function persistStopOrder(tripId, dayNumber, stops, previous) {
+    const trip = findTrip(tripId)
+    if (!trip) return
+    try {
+      await api.put(`/trips/${tripId}/stops/reorder`, {
+        stopIds: stops.map(s => s.id),
+      })
+    } catch {
+      const day = trip.days.find(d => d.number === dayNumber)
+      if (day && previous) day.stops = previous
+      throw new Error('Could not save the new order. Order reverted.')
+    }
   }
 
   // ── Checklist ───────────────────────────────────────────────────────────────
-  // Unlike the stop actions above (fire-and-forget), these revert their optimistic
-  // update and throw on failure so the view can surface the error to the user.
+  // Like persistStopOrder above, these revert their optimistic update and throw
+  // on failure so the view can surface the error to the user.
 
   function findTrip(tripId) {
     return trips.value.find(t => String(t.id) === String(tripId))

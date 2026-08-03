@@ -458,6 +458,9 @@
         </button>
       </div>
 
+      <!-- Error banner -->
+      <p v-if="stopOrderError" class="text-xs mb-3" style="color: #e05050">{{ stopOrderError }}</p>
+
       <!-- Empty: no days -->
       <div
         v-if="trip.days.length === 0"
@@ -511,7 +514,8 @@
             item-key="id"
             handle=".drag-handle"
             class="space-y-3 mb-4"
-            @end="() => tripStore.persistStopOrder(props.id, day.number, day.stops)"
+            @start="() => captureStopOrder(day)"
+            @end="() => persistStopOrder(day)"
           >
             <template #item="{ element: stop }">
               <div
@@ -810,6 +814,25 @@ const addStopForDay = ref(1)
 function openAddStop(dayNumber) {
   addStopForDay.value = dayNumber
   showAddStop.value = true
+}
+
+// ── Reorder stops (drag) ────────────────────────────────────────────────────────
+const stopOrderError = ref('')
+const stopOrderBeforeDrag = ref(null)
+
+function captureStopOrder(day) {
+  stopOrderBeforeDrag.value = [...day.stops]
+}
+
+async function persistStopOrder(day) {
+  stopOrderError.value = ''
+  try {
+    await tripStore.persistStopOrder(props.id, day.number, day.stops, stopOrderBeforeDrag.value)
+  } catch (e) {
+    stopOrderError.value = e?.message || 'Something went wrong. Please try again.'
+  } finally {
+    stopOrderBeforeDrag.value = null
+  }
 }
 
 // ── Edit / delete stop ────────────────────────────────────────────────────────
