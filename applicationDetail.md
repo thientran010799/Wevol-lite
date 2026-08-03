@@ -436,7 +436,7 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 | Milestone timeline | `TimelineView.vue` | 14 milestones from 100 days to 10 years |
 | Memories CRUD | `MemoriesView.vue`, `MemoryDetailView.vue`, `memory/` backend | With photo attach, mood, location, date |
 | Photo upload | `GalleryView.vue`, `GalleryFolderView.vue`, `media/` backend | Presigned R2 upload, album management |
-| Trip planning | `TripsView.vue`, `TripDetailView.vue`, `trip/` backend | Day-by-day stops, budget tracker, drag-drop reorder |
+| Trip planning | `TripsView.vue`, `TripDetailView.vue`, `trip/` backend | Day-by-day stops, budget tracker, drag-drop reorder (failed reorders revert the day and show an error banner) |
 | Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | Searches memories + trips via tsvector |
 | Profile | `ProfileView.vue`, `stores/auth.js`, `couple/` backend | Set couple name, start date, anniversary; persisted via GET/PUT `/api/couple` |
 
