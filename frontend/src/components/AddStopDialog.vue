@@ -31,6 +31,20 @@
           </div>
         </div>
 
+        <!-- Day (edit mode only — move a stop to another day) -->
+        <div v-if="isEditMode && dayOptions.length" class="mb-4">
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Day</label>
+          <select
+            v-model.number="form.day_number"
+            class="w-full rounded-lg px-3 py-2 text-sm outline-none"
+            :style="fieldStyle(focusedField === 'day_number')"
+            @focus="focusedField = 'day_number'"
+            @blur="focusedField = null"
+          >
+            <option v-for="opt in dayOptions" :key="opt.number" :value="opt.number">{{ opt.label }}</option>
+          </select>
+        </div>
+
         <!-- Place name -->
         <div class="mb-4">
           <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Place / Activity *</label>
@@ -129,6 +143,15 @@ const tripStore = useTripStore()
 
 const isEditMode = computed(() => !!props.stopId)
 
+// Edit mode only: lets a stop be moved to another day without drag.
+const dayOptions = computed(() => {
+  const trip = tripStore.getById(props.tripId)
+  return (trip?.days || []).map(d => ({
+    number: d.number,
+    label:  `Day ${d.number}${d.label ? ' — ' + d.label : ''}`,
+  }))
+})
+
 const typeEmoji = { hotel: '🏨', flight: '✈️', food: '🍜', activity: '🎯' }
 const typeActiveStyle = 'background: rgba(201,169,110,0.2); border: 1.5px solid var(--color-primary); color: var(--color-primary)'
 const typeDefaultStyle = 'background: var(--color-bg); border: 1.5px solid var(--color-border); color: var(--color-text-muted)'
@@ -154,6 +177,7 @@ const defaultForm = () => ({
   cost: '',
   currency: 'VND',
   address: '',
+  day_number: props.dayNumber,
 })
 
 const form = reactive(defaultForm())
@@ -170,6 +194,7 @@ watch(() => props.modelValue, (val) => {
       form.cost       = formatCost(props.initialStop.raw_cost)
       form.currency   = 'VND'
       form.address    = props.initialStop.address  || ''
+      form.day_number = props.dayNumber
     } else {
       Object.assign(form, defaultForm())
     }
@@ -193,6 +218,7 @@ async function save() {
     cost:       form.cost ? Number(form.cost.replace(/'/g, '')) : null,
     currency:   form.currency,
     address:    form.address.trim() || null,
+    day_number: form.day_number,
   }
 
   saving.value = true

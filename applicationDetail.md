@@ -326,16 +326,27 @@ All endpoints are public (no auth header required).
 | PUT | `/api/trips/{id}` | Update trip |
 | DELETE | `/api/trips/{id}` | Delete trip |
 | POST | `/api/trips/{tripId}/stops` | Add stop to trip |
-| PUT | `/api/trips/{tripId}/stops/{stopId}` | Update stop |
+| PUT | `/api/trips/{tripId}/stops/{stopId}` | Update stop (incl. optional `dayNumber` to move it to another day) |
 | DELETE | `/api/trips/{tripId}/stops/{stopId}` | Delete stop |
 | DELETE | `/api/trips/{tripId}/days/{dayNumber}` | Delete entire day |
-| PUT | `/api/trips/{tripId}/stops/reorder` | Reorder stops (drag-drop) |
+| PUT | `/api/trips/{tripId}/stops/reorder` | Reorder a day's stops (drag-drop), incl. moving a stop in from another day |
 | GET | `/api/trips/{tripId}/checklist` | List preparation checklist items (ordered by position) |
 | POST | `/api/trips/{tripId}/checklist` | Add a checklist item (appended at end) |
 | POST | `/api/trips/{tripId}/checklist/bulk` | Add several checklist items in one request (template chips) |
 | PUT | `/api/trips/{tripId}/checklist/{itemId}` | Partial update of an item (title / category / isDone) |
 | DELETE | `/api/trips/{tripId}/checklist/{itemId}` | Delete a checklist item |
 | PUT | `/api/trips/{tripId}/checklist/reorder` | Reorder checklist items (drag-drop) |
+
+`PUT /stops/reorder` takes `{ dayNumber, stopIds }`: `stopIds` is the target day's
+full ordered list and every listed stop is set to `dayNumber` with contiguous
+positions, so a stop dragged in from another day is moved by the same call; the day
+it left is then recompacted to stay contiguous. A `stopId` not belonging to the trip
+→ `404`, and `dayNumber < 1` → `400`. `PUT /stops/{stopId}` accepts an optional
+`dayNumber` (validated `≥ 1`); when it differs from the stop's current day the stop
+is appended to the end of that day and its old day is recompacted. Empty days are
+not persisted — a day with no stops is not returned by `GET`, so dragging the last
+stop out of a day makes that day disappear on the next reload (same as an unsaved
+"Add day").
 
 `TripResponse` embeds the checklist as `checklist: TripChecklistItemResponse[]`
 (alongside `stops`), ordered by `position`, for **both** `GET /api/trips` and
@@ -436,7 +447,7 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 | Milestone timeline | `TimelineView.vue` | 14 milestones from 100 days to 10 years |
 | Memories CRUD | `MemoriesView.vue`, `MemoryDetailView.vue`, `memory/` backend | With photo attach, mood, location, date |
 | Photo upload | `GalleryView.vue`, `GalleryFolderView.vue`, `media/` backend | Presigned R2 upload, album management |
-| Trip planning | `TripsView.vue`, `TripDetailView.vue`, `trip/` backend | Day-by-day stops, budget tracker, drag-drop reorder (failed reorders revert the day and show an error banner) |
+| Trip planning | `TripsView.vue`, `TripDetailView.vue`, `trip/` backend | Day-by-day stops, budget tracker, drag-drop reorder within and across days (or change a stop's day in the edit dialog); failed reorders revert the affected days and show an error banner |
 | Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | Searches memories + trips via tsvector |
 | Profile | `ProfileView.vue`, `stores/auth.js`, `couple/` backend | Set couple name, start date, anniversary; persisted via GET/PUT `/api/couple` |
 
@@ -447,3 +458,5 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 - No real-time sync between partners (both must refresh to see each other's changes).
 - Search requires at least 2 characters.
 - `created_by` / `uploaded_by` columns exist in DB but are unused in UI (always USER_ID).
+- Empty trip days are not persisted (days are derived from stops), so a day left with no stops disappears on reload.
+- Stop edits (`addStop`, `updateStop`, `removeStop`, `removeDay`) are still fire-and-forget; only stop reorder and the checklist actions revert and surface errors on failure.

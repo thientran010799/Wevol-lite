@@ -16,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -85,9 +87,20 @@ public class TripService {
         requireTrip(tripId);
         TripStop stop = stopRepository.findByIdAndTripId(stopId, tripId)
                 .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Stop not found"));
+        Integer targetDay = request.dayNumber();
+        int previousDay = stop.getDayNumber();
+        boolean movingDay = targetDay != null && targetDay != previousDay;
+        if (movingDay) {
+            // Append to the end of the target day; the drag path is what fine-tunes position.
+            stop.setDayNumber(targetDay);
+            stop.setPosition(stopRepository.findMaxPositionByTripIdAndDayNumber(tripId, targetDay) + 1);
+        }
         applyStopFields(stop, request.time(), request.placeName(), request.placeType(),
                 request.address(), request.notes(), request.cost(), request.currency());
         stopRepository.save(stop);
+        if (movingDay) {
+            recompactDay(tripId, previousDay);
+        }
         return toStopResponse(stop);
     }
 
@@ -105,15 +118,35 @@ public class TripService {
 
     public void reorderStops(UUID tripId, ReorderStopsRequest request) {
         requireTrip(tripId);
-        List<UUID> stopIds = request.stopIds();
-        for (int i = 0; i < stopIds.size(); i++) {
-            UUID stopId = stopIds.get(i);
-            final int pos = i;
-            stopRepository.findByIdAndTripId(stopId, tripId).ifPresent(stop -> {
-                stop.setPosition(pos);
-                stopRepository.save(stop);
-            });
+        int dayNumber = request.dayNumber();
+        if (dayNumber < 1) {
+            throw new AppException(HttpStatus.BAD_REQUEST, "Day number must be at least 1");
         }
+        List<UUID> stopIds = request.stopIds();
+        // Any day a stop is dragged out of must be recompacted so its positions stay contiguous.
+        Set<Integer> sourceDays = new HashSet<>();
+        for (int i = 0; i < stopIds.size(); i++) {
+            TripStop stop = stopRepository.findByIdAndTripId(stopIds.get(i), tripId)
+                    .orElseThrow(() -> new AppException(HttpStatus.NOT_FOUND, "Stop not found"));
+            if (stop.getDayNumber() != dayNumber) {
+                sourceDays.add(stop.getDayNumber());
+            }
+            stop.setDayNumber(dayNumber);
+            stop.setPosition(i);
+            stopRepository.save(stop);
+        }
+        for (int sourceDay : sourceDays) {
+            recompactDay(tripId, sourceDay);
+        }
+    }
+
+    // Rewrites a day's stop positions to a contiguous 0..n-1, preserving current order.
+    private void recompactDay(UUID tripId, int dayNumber) {
+        List<TripStop> stops = stopRepository.findByTripIdAndDayNumberOrderByPositionAsc(tripId, dayNumber);
+        for (int i = 0; i < stops.size(); i++) {
+            stops.get(i).setPosition(i);
+        }
+        stopRepository.saveAll(stops);
     }
 
     // --- Preparation checklist ---
