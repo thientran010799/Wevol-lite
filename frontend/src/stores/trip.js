@@ -366,18 +366,23 @@ export const useTripStore = defineStore('trip', () => {
     return newStop
   }
 
+  // `dayNumber` is the stop's current (source) day. `updated.day_number`, when it
+  // differs, moves the stop to the end of that target day — both locally and via the
+  // dayNumber sent to the backend.
   function updateStop(tripId, dayNumber, stopId, updated) {
     const costDisplay = updated.cost
       ? `${Number(updated.cost).toLocaleString()} ${updated.currency || 'VND'}`
       : null
     const trip = trips.value.find(t => String(t.id) === String(tripId))
     if (!trip) return
-    const day = trip.days.find(d => d.number === dayNumber)
-    if (!day) return
-    const idx = day.stops.findIndex(s => String(s.id) === String(stopId))
+    const sourceDay = trip.days.find(d => d.number === dayNumber)
+    if (!sourceDay) return
+    const idx = sourceDay.stops.findIndex(s => String(s.id) === String(stopId))
     if (idx === -1) return
-    day.stops[idx] = {
-      ...day.stops[idx],
+
+    const targetDayNumber = updated.day_number != null ? updated.day_number : dayNumber
+    const newStop = {
+      ...sourceDay.stops[idx],
       type:     updated.type,
       place:    updated.place_name,
       time:     updated.time    || null,
@@ -385,7 +390,18 @@ export const useTripStore = defineStore('trip', () => {
       cost:     costDisplay,
       raw_cost: updated.cost ? Number(updated.cost) : null,
     }
+
+    if (targetDayNumber !== dayNumber) {
+      const targetDay = trip.days.find(d => d.number === targetDayNumber)
+      if (!targetDay) return
+      sourceDay.stops.splice(idx, 1)
+      targetDay.stops.push(newStop)
+    } else {
+      sourceDay.stops[idx] = newStop
+    }
+
     api.put(`/trips/${tripId}/stops/${stopId}`, {
+      dayNumber: targetDayNumber,
       time:      updated.time      || null,
       placeName: updated.place_name,
       placeType: updated.type      || 'activity',
@@ -418,19 +434,23 @@ export const useTripStore = defineStore('trip', () => {
     api.delete(`/trips/${tripId}/days/${dayNumber}`).catch(() => {})
   }
 
-  // `stops` is the already-reordered array for the day (vuedraggable mutates it
-  // in place). `previous` is a snapshot taken before the drag; on failure the
-  // day is restored to it and the error is thrown so the view can surface it.
-  async function persistStopOrder(tripId, dayNumber, stops, previous) {
+  // Persists the target day's order in a single request. `stopIds` is that day's
+  // full ordered list — for a cross-day drag it includes the moved-in stop, and the
+  // backend recompacts whichever day it left. `snapshot` is a pre-drag copy of every
+  // day's stops (`[{ number, stops }]`); on failure all days are restored and the
+  // error is thrown so the view can surface it.
+  async function persistStopOrder(tripId, dayNumber, stopIds, snapshot) {
     const trip = findTrip(tripId)
     if (!trip) return
     try {
-      await api.put(`/trips/${tripId}/stops/reorder`, {
-        stopIds: stops.map(s => s.id),
-      })
+      await api.put(`/trips/${tripId}/stops/reorder`, { dayNumber, stopIds })
     } catch {
-      const day = trip.days.find(d => d.number === dayNumber)
-      if (day && previous) day.stops = previous
+      if (snapshot) {
+        for (const snap of snapshot) {
+          const day = trip.days.find(d => d.number === snap.number)
+          if (day) day.stops = snap.stops
+        }
+      }
       throw new Error('Could not save the new order. Order reverted.')
     }
   }

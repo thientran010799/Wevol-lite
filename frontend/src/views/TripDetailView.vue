@@ -507,16 +507,21 @@
           class="rounded-xl px-5 py-4"
           style="background: var(--color-surface); border: 1px solid var(--color-border)"
         >
-          <!-- Stops (draggable) -->
+          <!-- Stops (draggable — shared group lets stops move between days) -->
           <draggable
-            v-if="day.stops.length > 0"
             :list="day.stops"
+            :group="'stops'"
             item-key="id"
             handle=".drag-handle"
             class="space-y-3 mb-4"
-            @start="() => captureStopOrder(day)"
-            @end="() => persistStopOrder(day)"
+            :class="{ 'min-h-[3rem] rounded-lg flex items-center justify-center': day.stops.length === 0 }"
+            :style="day.stops.length === 0 ? 'border: 1px dashed var(--color-border)' : ''"
+            @start="captureStopOrder"
+            @change="(e) => onStopChange(day, e)"
           >
+            <template v-if="day.stops.length === 0" #header>
+              <p class="text-xs" style="color: var(--color-text-muted)">No stops yet — drag one here</p>
+            </template>
             <template #item="{ element: stop }">
               <div
                 class="flex items-start gap-3 group rounded-lg px-2 py-1 -mx-2 transition"
@@ -578,9 +583,6 @@
               </div>
             </template>
           </draggable>
-
-          <!-- No stops yet -->
-          <p v-else class="text-xs mb-4" style="color: var(--color-text-muted)">No stops yet</p>
 
           <!-- Add stop button -->
           <button
@@ -816,18 +818,29 @@ function openAddStop(dayNumber) {
   showAddStop.value = true
 }
 
-// ── Reorder stops (drag) ────────────────────────────────────────────────────────
+// ── Reorder stops (drag, including cross-day) ───────────────────────────────────
 const stopOrderError = ref('')
 const stopOrderBeforeDrag = ref(null)
 
-function captureStopOrder(day) {
-  stopOrderBeforeDrag.value = [...day.stops]
+// Snapshot every day up front: a cross-day drag touches two days, and a failure
+// must revert both to their pre-drag state.
+function captureStopOrder() {
+  stopOrderBeforeDrag.value = (trip.value?.days || [])
+    .map(d => ({ number: d.number, stops: [...d.stops] }))
+}
+
+// vuedraggable emits `moved` for an in-day reorder and `added` on the day a stop
+// was dropped into; `removed` fires on the source day, which the backend recompacts.
+function onStopChange(day, evt) {
+  if (evt.moved || evt.added) persistStopOrder(day)
 }
 
 async function persistStopOrder(day) {
   stopOrderError.value = ''
   try {
-    await tripStore.persistStopOrder(props.id, day.number, day.stops, stopOrderBeforeDrag.value)
+    await tripStore.persistStopOrder(
+      props.id, day.number, day.stops.map(s => s.id), stopOrderBeforeDrag.value,
+    )
   } catch (e) {
     stopOrderError.value = e?.message || 'Something went wrong. Please try again.'
   } finally {
