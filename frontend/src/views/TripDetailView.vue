@@ -298,8 +298,8 @@
           <div class="group flex items-center gap-2 rounded-lg px-2 py-1.5 -mx-2 transition">
             <!-- Drag handle -->
             <div
-              class="prep-drag-handle cursor-grab opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-              style="color: var(--color-border); touch-action: none"
+              class="prep-drag-handle cursor-grab opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 p-1.5 -m-1.5"
+              style="color: var(--color-text-muted); touch-action: none"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                 <circle cx="9" cy="6" r="2"/><circle cx="15" cy="6" r="2"/>
@@ -519,8 +519,8 @@
               >
                 <!-- Drag handle -->
                 <div
-                  class="drag-handle self-center cursor-grab opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                  style="color: var(--color-border); touch-action: none"
+                  class="drag-handle self-center cursor-grab opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 p-1.5 -m-1.5"
+                  style="color: var(--color-text-muted); touch-action: none"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="9" cy="6" r="2"/><circle cx="15" cy="6" r="2"/>
