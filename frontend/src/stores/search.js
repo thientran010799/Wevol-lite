@@ -5,27 +5,28 @@ import { SEARCH_TYPE } from '@/constants/features'
 
 export const useSearchStore = defineStore('search', () => {
   const results = ref([])
-  const total = ref(0)
+  const count = ref(0)
   const loading = ref(false)
   const error = ref(null)
 
   async function search(q, type = SEARCH_TYPE) {
-    if (!q || q.trim().length < 2) { results.value = []; total.value = 0; return }
+    if (!q || q.trim().length < 2) { results.value = []; count.value = 0; return }
     loading.value = true
     error.value = null
     try {
       const { data } = await api.get('/search', { params: { q: q.trim(), type } })
       results.value = data.results
-      total.value = data.total
+      count.value = data.count ?? 0
     } catch {
       error.value = 'Search failed'
       results.value = []
+      count.value = 0
     } finally {
       loading.value = false
     }
   }
 
-  function clear() { results.value = []; total.value = 0; error.value = null }
+  function clear() { results.value = []; count.value = 0; error.value = null }
 
-  return { results, total, loading, error, search, clear }
+  return { results, count, loading, error, search, clear }
 })

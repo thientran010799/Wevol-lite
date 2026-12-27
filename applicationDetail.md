@@ -383,7 +383,7 @@ updatedAt }`. `category`, when present, must be one of `documents`, `packing`,
 
 `type` values: `all`, `memories`, `trips`. Min query length: 2 chars. Uses PostgreSQL `tsvector` full-text search.
 
-Response: `{ count, results: [{ type, id, title, snippet, date, thumbnailUrl }] }`.
+Response: `{ count, results: [{ type, id, title, snippet, date, thumbnailUrl }] }`. `stores/search.js` keeps these as `results` and `count`.
 
 The UI sends `type` from `SEARCH_TYPE` in `constants/features.js`: `trips` while memories are hidden (so only trip results are returned), `all` when memories are enabled.
 
