@@ -90,6 +90,7 @@ Wevol-lite/
         ├── stores/             # Pinia: auth, memory, media, gallery, trip, search, ui
         ├── views/              # routed pages (Dashboard, Timeline, Memories, Gallery, Trips, Profile, detail views)
         ├── composables/        # reusable view logic (useTripCollapse)
+        ├── constants/          # shared constants (stopTypes)
         ├── components/         # shared UI (dialogs, AppShell, SearchBar, EditActionBar, icons/)
         └── assets/
 ```
@@ -115,7 +116,7 @@ adding a feature, mirror this layout rather than grouping by layer at the top le
 | Milestone timeline (14 milestones, 100 days → 10 years) | `TimelineView.vue` | — |
 | Memories CRUD + photo attach | `MemoriesView.vue`, `MemoryDetailView.vue` | `memory/` |
 | Photo upload (presigned R2) + Albums | `GalleryView.vue`, `GalleryFolderView.vue` | `media/` |
-| Trip planning (day stops, budget, drag-drop) | `TripsView.vue`, `TripDetailView.vue` | `trip/` |
+| Trip planning (day stops, budget, drag-drop, stop types) | `TripsView.vue`, `TripDetailView.vue`, `constants/stopTypes.js` | `trip/` |
 | Collapsible trip sections (localStorage, per trip) | `TripDetailView.vue`, `composables/useTripCollapse.js` | — |
 | Trip preparation checklist (categories, drag-drop, readiness count) | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js` | `trip/` |
 | Full-text search (Postgres tsvector) | `SearchBar.vue`, `stores/search.js` | `search/` |

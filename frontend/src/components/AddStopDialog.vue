@@ -7,7 +7,7 @@
       @click.self="cancel"
     >
       <div
-        class="w-full max-w-md rounded-2xl p-8 shadow-xl"
+        class="w-full max-w-md rounded-2xl p-6 sm:p-8 shadow-xl"
         style="background: var(--color-surface); border: 1px solid var(--color-border)"
       >
         <h2 class="text-lg font-bold mb-6" style="color: var(--color-text)">
@@ -17,16 +17,17 @@
         <!-- Type selector -->
         <div class="mb-4">
           <label class="block text-xs font-medium mb-2" style="color: var(--color-text-muted)">Type</label>
-          <div class="grid grid-cols-4 gap-2">
+          <div class="grid grid-cols-5 gap-1.5">
             <button
-              v-for="(emoji, type) in typeEmoji"
-              :key="type"
-              class="flex flex-col items-center gap-1 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer"
-              :style="form.type === type ? typeActiveStyle : typeDefaultStyle"
-              @click="form.type = type"
+              v-for="t in STOP_TYPES"
+              :key="t.value"
+              type="button"
+              class="flex flex-col items-center gap-1 min-w-0 px-0.5 py-2 rounded-xl text-[11px] font-medium transition cursor-pointer"
+              :style="form.type === t.value ? typeActiveStyle : typeDefaultStyle"
+              @click="form.type = t.value"
             >
-              <span class="text-xl">{{ emoji }}</span>
-              <span class="capitalize">{{ type }}</span>
+              <span class="text-lg leading-none">{{ t.icon }}</span>
+              <span class="w-full truncate text-center">{{ t.label }}</span>
             </button>
           </div>
         </div>
@@ -129,6 +130,7 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
 import { useTripStore } from '@/stores/trip'
+import { STOP_TYPES, DEFAULT_STOP_TYPE, getStopType } from '@/constants/stopTypes'
 
 const props = defineProps({
   modelValue: Boolean,
@@ -152,7 +154,6 @@ const dayOptions = computed(() => {
   }))
 })
 
-const typeEmoji = { hotel: '🏨', flight: '✈️', food: '🍜', activity: '🎯' }
 const typeActiveStyle = 'background: rgba(201,169,110,0.2); border: 1.5px solid var(--color-primary); color: var(--color-primary)'
 const typeDefaultStyle = 'background: var(--color-bg); border: 1.5px solid var(--color-border); color: var(--color-text-muted)'
 const fieldStyle = (focused) =>
@@ -171,7 +172,7 @@ function formatCost(rawCost) {
 }
 
 const defaultForm = () => ({
-  type: 'activity',
+  type: DEFAULT_STOP_TYPE,
   place_name: '',
   time: '',
   cost: '',
@@ -188,7 +189,7 @@ const focusedField = ref(null)
 watch(() => props.modelValue, (val) => {
   if (val) {
     if (props.initialStop) {
-      form.type       = props.initialStop.type     || 'activity'
+      form.type       = getStopType(props.initialStop.type).value
       form.place_name = props.initialStop.place    || ''
       form.time       = props.initialStop.time     || ''
       form.cost       = formatCost(props.initialStop.raw_cost)

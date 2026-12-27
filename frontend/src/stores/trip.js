@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import api from '@/api/axios'
 import dayjs from 'dayjs'
 import { clearTripCollapse } from '@/composables/useTripCollapse'
+import { DEFAULT_STOP_TYPE } from '@/constants/stopTypes'
 
 const MOCK_TRIPS = [
   {
@@ -21,17 +22,17 @@ const MOCK_TRIPS = [
       {
         number: 1, label: 'May 10',
         stops: [
-          { id: 's1', type: 'flight',   place: 'Flight HAN → DAD',          time: '07:30', address: null,                   cost: '1,200,000 VND',    raw_cost: 1200000 },
-          { id: 's2', type: 'hotel',    place: 'Mường Thanh Luxury',         time: '14:00', address: 'Bắc Mỹ Phú, Da Nang', cost: '850,000 VND/night', raw_cost: 850000 },
+          { id: 's1', type: 'moving',   place: 'Flight HAN → DAD',          time: '07:30', address: null,                   cost: '1,200,000 VND',    raw_cost: 1200000 },
+          { id: 's2', type: 'living',   place: 'Mường Thanh Luxury',         time: '14:00', address: 'Bắc Mỹ Phú, Da Nang', cost: '850,000 VND/night', raw_cost: 850000 },
           { id: 's3', type: 'food',     place: 'Dinner at Bà Mị',            time: '19:00', address: 'Ngũ Hành Sơn',        cost: null,               raw_cost: null },
         ],
       },
       {
         number: 2, label: 'May 11',
         stops: [
-          { id: 's4', type: 'activity', place: 'Marble Mountains',           time: '08:00', address: 'Ngũ Hành Sơn',        cost: '40,000 VND',       raw_cost: 40000 },
+          { id: 's4', type: 'other',    place: 'Marble Mountains',           time: '08:00', address: 'Ngũ Hành Sơn',        cost: '40,000 VND',       raw_cost: 40000 },
           { id: 's5', type: 'food',     place: 'Bún chả cá Bà Tới',          time: '12:00', address: 'Quận Hải Châu',       cost: null,               raw_cost: null },
-          { id: 's6', type: 'activity', place: 'My Khe Beach',                time: '15:00', address: 'Sơn Trà',             cost: null,               raw_cost: null },
+          { id: 's6', type: 'other',    place: 'My Khe Beach',                time: '15:00', address: 'Sơn Trà',             cost: null,               raw_cost: null },
         ],
       },
     ],
@@ -52,8 +53,8 @@ const MOCK_TRIPS = [
       {
         number: 1, label: 'Dec 26',
         stops: [
-          { id: 's1', type: 'flight', place: 'Flight SGN → PQC',              time: '10:00', address: null,      cost: '1,500,000 VND',    raw_cost: 1500000 },
-          { id: 's2', type: 'hotel', place: 'Premier Residences Phu Quoc',    time: '13:00', address: 'Bãi Dài', cost: '2,200,000 VND/night', raw_cost: 2200000 },
+          { id: 's1', type: 'moving', place: 'Flight SGN → PQC',              time: '10:00', address: null,      cost: '1,500,000 VND',    raw_cost: 1500000 },
+          { id: 's2', type: 'living', place: 'Premier Residences Phu Quoc',    time: '13:00', address: 'Bãi Dài', cost: '2,200,000 VND/night', raw_cost: 2200000 },
         ],
       },
     ],
@@ -173,7 +174,7 @@ function normalizeTrip(t) {
     if (!stopsByDay[dn]) stopsByDay[dn] = []
     stopsByDay[dn].push({
       id:       s.id,
-      type:     s.placeType || 'activity',
+      type:     s.placeType || DEFAULT_STOP_TYPE,
       place:    s.placeName || '',
       time:     s.time     || null,
       address:  s.address  || null,
@@ -330,7 +331,7 @@ export const useTripStore = defineStore('trip', () => {
     const tempId = crypto.randomUUID()
     const newStop = {
       id:       tempId,
-      type:     stop.type     || 'activity',
+      type:     stop.type     || DEFAULT_STOP_TYPE,
       place:    stop.place_name,
       time:     stop.time     || null,
       address:  stop.address  || null,
@@ -347,7 +348,7 @@ export const useTripStore = defineStore('trip', () => {
         dayNumber,
         time:      stop.time      || null,
         placeName: stop.place_name,
-        placeType: stop.type      || 'activity',
+        placeType: stop.type      || DEFAULT_STOP_TYPE,
         address:   stop.address   || null,
         notes:     stop.notes     || null,
         cost:      stop.cost ? Number(stop.cost) : null,
@@ -405,7 +406,7 @@ export const useTripStore = defineStore('trip', () => {
       dayNumber: targetDayNumber,
       time:      updated.time      || null,
       placeName: updated.place_name,
-      placeType: updated.type      || 'activity',
+      placeType: updated.type      || DEFAULT_STOP_TYPE,
       address:   updated.address   || null,
       notes:     updated.notes     || null,
       cost:      updated.cost ? Number(updated.cost) : null,

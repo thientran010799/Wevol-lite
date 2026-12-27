@@ -150,6 +150,8 @@ Wevol-lite/
         │   └── ui.js
         ├── composables/
         │   └── useTripCollapse.js         ← collapsed trip sections, persisted per trip in localStorage
+        ├── constants/
+        │   └── stopTypes.js               ← trip stop types (value, label, icon, tint) + getStopType()
         ├── components/
         │   ├── AppShell.vue               ← sidebar + mobile nav (no NotificationBell)
         │   ├── AddMemoryDialog.vue
@@ -466,7 +468,7 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 | Milestone timeline | `TimelineView.vue` | 14 milestones from 100 days to 10 years |
 | Memories CRUD | `MemoriesView.vue`, `MemoryDetailView.vue`, `memory/` backend | With photo attach, mood, location, date |
 | Photo upload | `GalleryView.vue`, `GalleryFolderView.vue`, `media/` backend | Presigned R2 upload, album management |
-| Trip planning | `TripsView.vue`, `TripDetailView.vue`, `trip/` backend | Day-by-day stops, budget tracker, drag-drop reorder within and across days (or change a stop's day in the edit dialog); failed reorders revert the affected days and show an error banner |
+| Trip planning | `TripsView.vue`, `TripDetailView.vue`, `AddStopDialog.vue`, `constants/stopTypes.js`, `trip/` backend | Day-by-day stops, each typed as one of five stop types (Living, Moving, Food, Shopping, Other) with its own icon and tint (unknown or missing types show as Other), budget tracker, drag-drop reorder within and across days (or change a stop's day in the edit dialog); failed reorders revert the affected days and show an error banner |
 | Collapsible trip sections | `TripDetailView.vue`, `CollapseToggle.vue`, `composables/useTripCollapse.js` | Budget, checklist and each day collapse to a one-line summary; "Collapse all" / "Expand all" for days; remembered per trip on the device; dropping a stop on a collapsed day appends it to that day |
 | Trip preparation checklist | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js`, `trip/` backend | Items with optional category, template chips (bulk add), tick-off, drag-drop reorder, readiness count on the trips list |
 | Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | Searches memories + trips via tsvector |
