@@ -602,9 +602,9 @@
                 </div>
                 <div
                   class="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0"
-                  :style="stopBgStyle[stop.type]"
+                  :style="{ background: getStopType(stop.type).tint }"
                 >
-                  {{ typeEmoji[stop.type] }}
+                  {{ getStopType(stop.type).icon }}
                 </div>
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between">
@@ -707,6 +707,7 @@ import dayjs from 'dayjs'
 import draggable from 'vuedraggable'
 import { useTripStore, CHECKLIST_CATEGORIES } from '@/stores/trip'
 import { useTripCollapse } from '@/composables/useTripCollapse'
+import { getStopType } from '@/constants/stopTypes'
 import CollapseToggle from '@/components/CollapseToggle.vue'
 import AddStopDialog from '@/components/AddStopDialog.vue'
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog.vue'
@@ -739,13 +740,6 @@ function daySummary(day) {
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-const typeEmoji = { hotel: '🏨', flight: '✈️', food: '🍜', activity: '🎯' }
-const stopBgStyle = {
-  hotel:    'background: rgba(201,169,110,0.12)',
-  flight:   'background: rgba(59,130,246,0.1)',
-  food:     'background: rgba(120,160,80,0.12)',
-  activity: 'background: rgba(201,169,110,0.08)',
-}
 const statusBadgeStyle = {
   planning:  'background: rgba(201,169,110,0.2);  color: var(--color-primary)',
   confirmed: 'background: rgba(34,197,94,0.15);   color: #16a34a',
