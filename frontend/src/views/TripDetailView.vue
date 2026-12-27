@@ -536,7 +536,7 @@
                dragged, so the header buttons underneath stay clickable. -->
           <draggable
             v-if="isDayCollapsed(day.number)"
-            :list="[]"
+            :list="newDropList()"
             :group="{ name: 'stops', pull: false, put: true }"
             item-key="id"
             class="collapsed-day-drop absolute inset-0 z-10 rounded-xl overflow-hidden"
@@ -920,6 +920,10 @@ function onStopChange(day, evt) {
   if (evt.moved || evt.added) persistStopOrder(day)
 }
 
+// A call, not an inline `[]`: production builds treat a literal as constant and never
+// replace it, so vuedraggable's splice would leave the dropped stop in the target.
+const newDropList = () => []
+
 // By the time `change` fires the stop has already left its source day.
 function onCollapsedDayDrop(day, evt) {
   if (!evt.added) return
@@ -1009,6 +1013,8 @@ const orderBeforeDrag = ref(null)
 
 function reportChecklistError(e) {
   checklistError.value = e?.message || 'Something went wrong. Please try again.'
+  // The message is in the collapsible body: a late failure must not go unseen.
+  if (checklistCollapsed.value) toggleChecklist()
 }
 
 async function submitNewItem() {
