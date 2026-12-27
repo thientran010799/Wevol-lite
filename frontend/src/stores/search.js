@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api/axios'
+import { SEARCH_TYPE } from '@/constants/features'
 
 export const useSearchStore = defineStore('search', () => {
   const results = ref([])
@@ -8,7 +9,7 @@ export const useSearchStore = defineStore('search', () => {
   const loading = ref(false)
   const error = ref(null)
 
-  async function search(q, type = 'all') {
+  async function search(q, type = SEARCH_TYPE) {
     if (!q || q.trim().length < 2) { results.value = []; total.value = 0; return }
     loading.value = true
     error.value = null

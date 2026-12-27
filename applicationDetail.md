@@ -15,6 +15,8 @@ under *Keeping the Docs in Sync*. A feature is not done until this file describe
 
 There is no login. Anyone with the URL can access the app. Keep the URL private.
 
+**Memories and Gallery (albums, photos, photo upload) are currently hidden in the UI.** Their data, backend endpoints and frontend code are kept; only the nav tabs, routes, dashboard pieces and memory search results are switched off. Each can be turned back on by setting its flag in `frontend/src/constants/features.js` to `true` and redeploying.
+
 ---
 
 ## 2. What Was Removed Compared to Original Wevol
@@ -140,7 +142,7 @@ Wevol-lite/
         ├── App.vue                        ← minimal, no auth bootstrap
         ├── main.js
         ├── api/axios.js                   ← plain axios, no JWT interceptor
-        ├── router/index.js                ← no auth guards
+        ├── router/index.js                ← no auth guards; hidden features redirect to /dashboard
         ├── stores/
         │   ├── auth.js                    ← couple profile, persisted via GET/PUT /api/couple
         │   ├── memory.js
@@ -152,9 +154,10 @@ Wevol-lite/
         ├── composables/
         │   └── useTripCollapse.js         ← collapsed trip sections, persisted per trip in localStorage
         ├── constants/
-        │   └── stopTypes.js               ← trip stop types (value, label, icon, tint) + getStopType()
+        │   ├── stopTypes.js               ← trip stop types (value, label, icon, tint) + getStopType()
+        │   └── features.js                ← feature visibility flags (memories, gallery), isFeatureEnabled(), SEARCH_TYPE
         ├── components/
-        │   ├── AppShell.vue               ← sidebar + mobile nav (no NotificationBell)
+        │   ├── AppShell.vue               ← sidebar + mobile nav (no NotificationBell); nav items filtered by feature flags
         │   ├── AddMemoryDialog.vue
         │   ├── AddAlbumDialog.vue
         │   ├── AddTripDialog.vue
@@ -168,12 +171,12 @@ Wevol-lite/
         │   ├── SearchBar.vue
         │   └── BackButton.vue
         └── views/
-            ├── DashboardView.vue          ← days together, stats, recent memories
+            ├── DashboardView.vue          ← days together, stats, upcoming trip; recent memories only when memories is enabled
             ├── TimelineView.vue           ← milestone timeline
-            ├── MemoriesView.vue
-            ├── MemoryDetailView.vue
-            ├── GalleryView.vue            ← album list
-            ├── GalleryFolderView.vue      ← photos inside album
+            ├── MemoriesView.vue           ← hidden (memories flag off)
+            ├── MemoryDetailView.vue       ← hidden (memories flag off)
+            ├── GalleryView.vue            ← album list; hidden (gallery flag off)
+            ├── GalleryFolderView.vue      ← photos inside album; hidden (gallery flag off)
             ├── TripsView.vue              ← trip list + checklist readiness count
             ├── TripDetailView.vue         ← itinerary + stops + budget + preparation checklist
             └── ProfileView.vue            ← set couple name + start date + anniversary (persisted)
@@ -299,7 +302,7 @@ items are never re-sorted.
 
 ## 8. API Endpoints
 
-All endpoints are public (no auth header required).
+All endpoints are public (no auth header required). `/api/memories`, `/api/media` and `/api/albums` stay public and reachable while Memories and Gallery are hidden in the UI.
 
 ### Memories — `/api/memories`
 | Method | Path | Description |
@@ -380,6 +383,10 @@ updatedAt }`. `category`, when present, must be one of `documents`, `packing`,
 
 `type` values: `all`, `memories`, `trips`. Min query length: 2 chars. Uses PostgreSQL `tsvector` full-text search.
 
+Response: `{ count, results: [{ type, id, title, snippet, date, thumbnailUrl }] }`.
+
+The UI sends `type` from `SEARCH_TYPE` in `constants/features.js`: `trips` while memories are hidden (so only trip results are returned), `all` when memories are enabled.
+
 ### Couple — `/api/couple`
 | Method | Path | Description |
 |---|---|---|
@@ -431,6 +438,8 @@ store's renumbering, and `tripStore.remove` clears the trip's key.
 5. Backend sets `media.url = R2_PUBLIC_URL + "/" + r2Key`
 6. For memories: frontend then calls `POST /api/memories/{id}/media` with `{ mediaId, url }`
 
+The flow and its code are kept, but no UI reaches it while Memories and Gallery are hidden.
+
 ---
 
 ## 11. Design System
@@ -439,12 +448,12 @@ Colors and styles match the original Wevol app (CSS variables in `src/assets/the
 
 - Background: soft white with gradient orbs (pastel pink top-right, pastel blue bottom-left)
 - Sidebar: glassmorphic, 80px wide, floats on desktop
-- Mobile: bottom navigation bar (5 tabs) + top header bar
+- Mobile: bottom navigation bar (3 tabs, evenly spaced) + top header bar
 - Primary gradient: `var(--gradient-primary)` (blue-to-pink)
 - Cards: `var(--color-surface)` background, subtle border
 - Font: system sans-serif
 
-Nav tabs: Dashboard · Memories · Gallery · Trips · Timeline
+Nav tabs: Dashboard · Trips · Timeline (Memories and Gallery appear in their original positions when their flags are re-enabled)
 
 ---
 
@@ -471,14 +480,14 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 
 | Feature | Key files | Notes |
 |---|---|---|
-| Dashboard | `DashboardView.vue`, `stores/memory.js`, `stores/trip.js` | Days counter, stats, recent 4 memories, upcoming trip |
+| Dashboard | `DashboardView.vue`, `stores/trip.js`, `constants/features.js` | Days counter, Adventures stat, upcoming trip. The Memories and Photos stats and the recent 4 memories show (and `stores/memory.js` / `stores/gallery.js` are fetched) only when their flags are enabled; the stat grid sizes itself to the visible cards |
 | Milestone timeline | `TimelineView.vue` | 14 milestones from 100 days to 10 years |
-| Memories CRUD | `MemoriesView.vue`, `MemoryDetailView.vue`, `memory/` backend | With photo attach, mood, location, date |
-| Photo upload | `GalleryView.vue`, `GalleryFolderView.vue`, `media/` backend | Presigned R2 upload, album management |
+| Memories CRUD | `MemoriesView.vue`, `MemoryDetailView.vue`, `memory/` backend | With photo attach, mood, location, date. Hidden: no nav tab, `/memories` routes redirect to `/dashboard`; code and data retained; re-enable via `FEATURES.memories` |
+| Photo upload | `GalleryView.vue`, `GalleryFolderView.vue`, `media/` backend | Presigned R2 upload, album management. Hidden: no nav tab, `/gallery` routes redirect to `/dashboard`; code and data retained; re-enable via `FEATURES.gallery` |
 | Trip planning | `TripsView.vue`, `TripDetailView.vue`, `AddStopDialog.vue`, `constants/stopTypes.js`, `trip/` backend | Day-by-day stops, each typed as one of five stop types (Living, Moving, Food, Shopping, Other) with its own icon and tint (unknown or missing types show as Other), budget tracker, drag-drop reorder within and across days (or change a stop's day in the edit dialog); failed reorders revert the affected days and show an error banner |
 | Collapsible trip sections | `TripDetailView.vue`, `CollapseToggle.vue`, `composables/useTripCollapse.js` | Budget, checklist and each day collapse to a one-line summary; "Collapse all" / "Expand all" for days; remembered per trip on the device; dropping a stop on a collapsed day appends it to that day |
 | Trip preparation checklist | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js`, `trip/` backend | Items with optional category, template chips (bulk add), tick-off, drag-drop reorder, readiness count on the trips list |
-| Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | Searches memories + trips via tsvector |
+| Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | Searches trips via tsvector (`type=trips`, placeholder "Search trips…") while memories are hidden; memories + trips when re-enabled |
 | Profile | `ProfileView.vue`, `stores/auth.js`, `couple/` backend | Set couple name, start date, anniversary; persisted via GET/PUT `/api/couple` |
 
 ---
@@ -487,6 +496,7 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 
 - No real-time sync between partners (both must refresh to see each other's changes).
 - Search requires at least 2 characters.
+- Memories and Gallery are hidden, not removed: their APIs are still public, hidden routes redirect to `/dashboard`, and turning them back on takes a code change in `constants/features.js` plus a redeploy (no in-app toggle).
 - `created_by` / `uploaded_by` columns exist in DB but are unused in UI (always USER_ID).
 - Empty trip days are not persisted (days are derived from stops), so a day left with no stops disappears on reload.
 - Stop edits (`addStop`, `updateStop`, `removeStop`, `removeDay`) are still fire-and-forget; only stop reorder and the checklist actions revert and surface errors on failure.
