@@ -27,6 +27,10 @@ agent's output. All four agents are built: PO, Tech Lead, Backend, Frontend.
 Wevol-lite is a private web app for **one couple** to save memories, upload photos,
 and plan trips. It is a simplified fork of the original Wevol app.
 
+**Memories and Gallery are currently hidden** in the UI (nav, routes, dashboard,
+search). Data, endpoints and code are kept; flip the flags in
+`frontend/src/constants/features.js` to bring them back.
+
 **No authentication.** Anyone with the URL has full access. The backend always
 operates on a single hard-coded couple/user (see Constants below); the frontend
 sends no auth headers.
@@ -90,7 +94,7 @@ Wevol-lite/
         ├── stores/             # Pinia: auth, memory, media, gallery, trip, search, ui
         ├── views/              # routed pages (Dashboard, Timeline, Memories, Gallery, Trips, Profile, detail views)
         ├── composables/        # reusable view logic (useTripCollapse)
-        ├── constants/          # shared constants (stopTypes)
+        ├── constants/          # shared constants (stopTypes, features)
         ├── components/         # shared UI (dialogs, AppShell, SearchBar, EditActionBar, icons/)
         └── assets/
 ```
@@ -112,14 +116,15 @@ adding a feature, mirror this layout rather than grouping by layer at the top le
 
 | Feature | Frontend | Backend |
 |---|---|---|
-| Dashboard | `DashboardView.vue`, `stores/memory.js`, `stores/trip.js` | — |
+| Dashboard | `DashboardView.vue`, `stores/trip.js` (memory/gallery stores only when their flags are on) | — |
 | Milestone timeline (14 milestones, 100 days → 10 years) | `TimelineView.vue` | — |
-| Memories CRUD + photo attach | `MemoriesView.vue`, `MemoryDetailView.vue` | `memory/` |
-| Photo upload (presigned R2) + Albums | `GalleryView.vue`, `GalleryFolderView.vue` | `media/` |
+| Memories CRUD + photo attach (hidden) | `MemoriesView.vue`, `MemoryDetailView.vue` | `memory/` |
+| Photo upload (presigned R2) + Albums (hidden) | `GalleryView.vue`, `GalleryFolderView.vue` | `media/` |
+| Feature visibility flags (memories, gallery) | `constants/features.js`, `router/index.js`, `AppShell.vue` | — |
 | Trip planning (day stops, budget, drag-drop, stop types) | `TripsView.vue`, `TripDetailView.vue`, `constants/stopTypes.js` | `trip/` |
 | Collapsible trip sections (localStorage, per trip) | `TripDetailView.vue`, `composables/useTripCollapse.js` | — |
 | Trip preparation checklist (categories, drag-drop, readiness count) | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js` | `trip/` |
-| Full-text search (Postgres tsvector) | `SearchBar.vue`, `stores/search.js` | `search/` |
+| Full-text search (Postgres tsvector; trips only via `type=trips` while memories are hidden) | `SearchBar.vue`, `stores/search.js` | `search/` |
 | Couple profile (name, start date, anniversary) | `ProfileView.vue`, `stores/auth.js` | `couple/` |
 
 ## Keeping the Docs in Sync

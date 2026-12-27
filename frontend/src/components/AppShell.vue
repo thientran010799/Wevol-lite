@@ -36,7 +36,7 @@
       <!-- Nav items -->
       <nav class="flex flex-col gap-1 flex-1 items-center w-full px-2">
         <button
-          v-for="item in navItems"
+          v-for="item in visibleNavItems"
           :key="item.to"
           class="w-10 h-10 rounded-xl flex items-center justify-center relative transition-all hover:bg-[rgba(168,213,226,0.15)]"
           :style="isActive(item) ? activeNavStyle : inactiveNavStyle"
@@ -128,7 +128,7 @@
         "
       >
         <button
-          v-for="item in navItems"
+          v-for="item in visibleNavItems"
           :key="item.to"
           class="min-w-12 min-h-12 flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 transition-all"
           :aria-label="item.label"
@@ -159,6 +159,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Home, LayoutDashboard, Heart, Camera, MapPin, Calendar } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
+import { isFeatureEnabled } from '@/constants/features'
 
 const route  = useRoute()
 const router = useRouter()
@@ -166,11 +167,13 @@ const auth   = useAuthStore()
 
 const navItems = [
   { label: 'Dashboard', to: '/dashboard',          icon: Home,     mobileIcon: LayoutDashboard, prefix: '/dashboard' },
-  { label: 'Memories',  to: '/memories',            icon: Heart,    mobileIcon: Heart,           prefix: '/memories' },
-  { label: 'Gallery',   to: '/gallery',             icon: Camera,   mobileIcon: Camera,          prefix: '/gallery' },
+  { label: 'Memories',  to: '/memories',            icon: Heart,    mobileIcon: Heart,           prefix: '/memories', feature: 'memories' },
+  { label: 'Gallery',   to: '/gallery',             icon: Camera,   mobileIcon: Camera,          prefix: '/gallery',  feature: 'gallery' },
   { label: 'Trips',     to: '/trips',               icon: MapPin,   mobileIcon: MapPin,          prefix: '/trips' },
   { label: 'Timeline',  to: '/dashboard/timeline',  icon: Calendar, mobileIcon: Calendar,        prefix: '/dashboard/timeline' },
 ]
+
+const visibleNavItems = navItems.filter(i => !i.feature || isFeatureEnabled(i.feature))
 
 const pageTitleMap = {
   '/dashboard':           'Dashboard',

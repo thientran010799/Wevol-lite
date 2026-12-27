@@ -16,10 +16,10 @@
     </header>
 
     <!-- Stat cards — horizontal: icon left + number/label right -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+    <div class="grid gap-4 md:gap-6" :class="statGridClass">
       <!-- Skeleton stat cards -->
       <template v-if="isLoading">
-        <div v-for="n in 3" :key="n" class="flex items-center gap-4 p-5 rounded-2xl" style="background: var(--gradient-soft)">
+        <div v-for="n in statCards.length" :key="n" class="flex items-center gap-4 p-5 rounded-2xl" style="background: var(--gradient-soft)">
           <div class="skeleton w-12 h-12 rounded-2xl shrink-0" />
           <div class="flex flex-col gap-2 flex-1">
             <div class="skeleton h-8 w-16" />
@@ -52,7 +52,7 @@
     </div>
 
     <!-- Recent Memories -->
-    <div>
+    <div v-if="isFeatureEnabled('memories')">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-xl font-semibold" style="color: var(--foreground)">Recent Memories</h2>
         <router-link
@@ -160,6 +160,7 @@ import { useMemoryStore } from '@/stores/memory'
 import { useTripStore } from '@/stores/trip'
 import { useGalleryStore } from '@/stores/gallery'
 import EmptyState from '@/components/EmptyState.vue'
+import { isFeatureEnabled } from '@/constants/features'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -167,12 +168,16 @@ const memoryStore = useMemoryStore()
 const tripStore = useTripStore()
 const galleryStore = useGalleryStore()
 
-const isLoading = computed(() => memoryStore.loading || tripStore.loading || galleryStore.loading)
+const isLoading = computed(() =>
+  tripStore.loading ||
+  (isFeatureEnabled('memories') && memoryStore.loading) ||
+  (isFeatureEnabled('gallery') && galleryStore.loading)
+)
 
 onMounted(() => {
-  memoryStore.fetchAll()
   tripStore.fetchAll()
-  galleryStore.fetchAll()
+  if (isFeatureEnabled('memories')) memoryStore.fetchAll()
+  if (isFeatureEnabled('gallery')) galleryStore.fetchAll()
 })
 
 const startDate = computed(() => authStore.couple?.start_date || '2022-02-14')
@@ -184,13 +189,13 @@ const photoCount = computed(() =>
 
 const statCards = computed(() => [
   {
-    label: 'Memories', value: memoryStore.memories.length, route: '/memories',
+    label: 'Memories', value: memoryStore.memories.length, route: '/memories', feature: 'memories',
     icon: Heart,
     bg: 'background: var(--gradient-soft)',
     iconBg: 'background: var(--pastel-blue)',
   },
   {
-    label: 'Photos', value: photoCount.value, route: '/gallery',
+    label: 'Photos', value: photoCount.value, route: '/gallery', feature: 'gallery',
     icon: Camera,
     bg: 'background: var(--gradient-soft-reversed)',
     iconBg: 'background: var(--pastel-pink)',
@@ -201,7 +206,15 @@ const statCards = computed(() => [
     bg: 'background: var(--gradient-soft)',
     iconBg: 'background: var(--pastel-blue)',
   },
-])
+].filter(card => !card.feature || isFeatureEnabled(card.feature)))
+
+// Full literal class strings so Tailwind can detect them; keyed by visible card count.
+const statGridClassMap = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-1 sm:grid-cols-2',
+  3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+}
+const statGridClass = computed(() => statGridClassMap[statCards.value.length] ?? statGridClassMap[3])
 
 const moodTextStyle = {
   happy:     'color: var(--pastel-blue-dark)',

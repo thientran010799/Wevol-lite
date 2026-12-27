@@ -23,7 +23,7 @@
         ref="inputRef"
         v-model="query"
         type="text"
-        placeholder="Search memories & trips…"
+        :placeholder="placeholder"
         class="search-input flex-1 bg-transparent outline-none"
         style="font-size: 13px; color: var(--color-text)"
         @focus="focused = true"
@@ -107,6 +107,9 @@ import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import { useSearchStore } from '@/stores/search'
+import { isFeatureEnabled } from '@/constants/features'
+
+const placeholder = isFeatureEnabled('memories') ? 'Search memories & trips…' : 'Search trips…'
 
 const router = useRouter()
 const store = useSearchStore()
