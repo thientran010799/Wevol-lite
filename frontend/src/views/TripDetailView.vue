@@ -197,45 +197,53 @@
       class="rounded-xl px-6 py-5 mb-6"
       style="background: var(--color-surface); border: 1px solid var(--color-border)"
     >
-      <div class="flex items-center justify-between mb-3">
-        <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">Budget</p>
+      <div class="flex items-center justify-between" :class="{ 'mb-3': !budgetCollapsed }">
+        <div class="flex items-center">
+          <CollapseToggle :expanded="!budgetCollapsed" controls="trip-budget-body" label="budget" @click="toggleBudget" />
+          <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">Budget</p>
+        </div>
         <p v-if="trip.raw_budget" class="text-xs font-medium" :style="overBudget ? 'color: #e05050' : 'color: var(--color-text-muted)'">
           {{ overBudget ? 'Over budget' : budgetPct + '% used' }}
         </p>
+        <p v-else-if="budgetCollapsed" class="text-xs font-medium" style="color: var(--color-text-muted)">
+          {{ formatCost(totalSpent) }} spent
+        </p>
       </div>
 
-      <!-- Amounts row -->
-      <div class="flex items-end justify-between mb-3">
-        <div>
-          <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">Spent so far</p>
-          <p class="text-base font-bold" style="color: var(--color-text)">
-            {{ totalSpent > 0 ? totalSpent.toLocaleString() + ' ' + (trip.currency || 'VND') : '—' }}
-          </p>
+      <div v-show="!budgetCollapsed" id="trip-budget-body">
+        <!-- Amounts row -->
+        <div class="flex items-end justify-between mb-3">
+          <div>
+            <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">Spent so far</p>
+            <p class="text-base font-bold" style="color: var(--color-text)">
+              {{ totalSpent > 0 ? formatCost(totalSpent) : '—' }}
+            </p>
+          </div>
+          <div v-if="trip.raw_budget" class="text-right">
+            <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">Budget</p>
+            <p class="text-base font-bold" style="color: var(--color-text)">{{ trip.budget }}</p>
+          </div>
         </div>
-        <div v-if="trip.raw_budget" class="text-right">
-          <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">Budget</p>
-          <p class="text-base font-bold" style="color: var(--color-text)">{{ trip.budget }}</p>
+
+        <!-- Progress bar (only when budget is set) -->
+        <div v-if="trip.raw_budget" class="rounded-full overflow-hidden" style="height: 6px; background: var(--color-border)">
+          <div
+            class="h-full rounded-full transition-all"
+            :style="{
+              width: Math.min(budgetPct, 100) + '%',
+              background: overBudget ? '#e05050' : budgetPct >= 80 ? '#d97706' : 'var(--color-primary)',
+            }"
+          />
         </div>
-      </div>
 
-      <!-- Progress bar (only when budget is set) -->
-      <div v-if="trip.raw_budget" class="rounded-full overflow-hidden" style="height: 6px; background: var(--color-border)">
-        <div
-          class="h-full rounded-full transition-all"
-          :style="{
-            width: Math.min(budgetPct, 100) + '%',
-            background: overBudget ? '#e05050' : budgetPct >= 80 ? '#d97706' : 'var(--color-primary)',
-          }"
-        />
+        <!-- Remaining -->
+        <p v-if="trip.raw_budget && !overBudget" class="text-xs mt-2" style="color: var(--color-text-muted)">
+          {{ (trip.raw_budget - totalSpent).toLocaleString() }} {{ trip.currency || 'VND' }} remaining
+        </p>
+        <p v-else-if="trip.raw_budget && overBudget" class="text-xs mt-2" style="color: #e05050">
+          {{ (totalSpent - trip.raw_budget).toLocaleString() }} {{ trip.currency || 'VND' }} over budget
+        </p>
       </div>
-
-      <!-- Remaining -->
-      <p v-if="trip.raw_budget && !overBudget" class="text-xs mt-2" style="color: var(--color-text-muted)">
-        {{ (trip.raw_budget - totalSpent).toLocaleString() }} {{ trip.currency || 'VND' }} remaining
-      </p>
-      <p v-else-if="trip.raw_budget && overBudget" class="text-xs mt-2" style="color: #e05050">
-        {{ (totalSpent - trip.raw_budget).toLocaleString() }} {{ trip.currency || 'VND' }} over budget
-      </p>
     </div>
 
     <!-- Preparation checklist -->
@@ -243,204 +251,209 @@
       class="rounded-xl px-6 py-5 mb-6"
       style="background: var(--color-surface); border: 1px solid var(--color-border)"
     >
-      <div class="flex items-center justify-between mb-3">
-        <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">
-          Preparation
-        </p>
+      <div class="flex items-center justify-between" :class="{ 'mb-3': !checklistCollapsed }">
+        <div class="flex items-center">
+          <CollapseToggle :expanded="!checklistCollapsed" controls="trip-checklist-body" label="preparation checklist" @click="toggleChecklist" />
+          <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">
+            Preparation
+          </p>
+        </div>
         <p v-if="checklist.length" class="text-xs font-medium" style="color: var(--color-text-muted)">
           {{ preparedDone }}/{{ checklist.length }} done
         </p>
       </div>
 
-      <!-- Progress bar -->
-      <div
-        v-if="checklist.length"
-        class="rounded-full overflow-hidden mb-4"
-        style="height: 6px; background: var(--color-border)"
-      >
+      <div v-show="!checklistCollapsed" id="trip-checklist-body">
+        <!-- Progress bar -->
         <div
-          class="h-full rounded-full transition-all"
-          :style="{ width: preparedPct + '%', background: 'var(--color-primary)' }"
-        />
-      </div>
-
-      <!-- Error banner -->
-      <p v-if="checklistError" class="text-xs mb-3" style="color: #e05050">{{ checklistError }}</p>
-
-      <!-- Empty state + quick-start templates -->
-      <div v-if="!checklist.length" class="py-4 flex flex-col items-center gap-3">
-        <p class="text-sm" style="color: var(--color-text-muted)">Nothing to prepare yet</p>
-        <div class="flex flex-wrap justify-center gap-2">
-          <button
-            v-for="cat in categoryList"
-            :key="cat.value"
-            class="text-xs font-medium px-3 py-1.5 rounded-lg transition disabled:opacity-50"
-            style="border: 0.5px dashed var(--color-primary); color: var(--color-primary-dark); background: var(--color-bg)"
-            :disabled="seedingCategory !== null"
-            @click="seedTemplate(cat.value)"
-          >
-            {{ cat.emoji }} {{ cat.label }}
-          </button>
+          v-if="checklist.length"
+          class="rounded-full overflow-hidden mb-4"
+          style="height: 6px; background: var(--color-border)"
+        >
+          <div
+            class="h-full rounded-full transition-all"
+            :style="{ width: preparedPct + '%', background: 'var(--color-primary)' }"
+          />
         </div>
-      </div>
 
-      <!-- Items (draggable) -->
-      <draggable
-        v-else
-        :list="checklist"
-        item-key="id"
-        handle=".prep-drag-handle"
-        class="space-y-0.5"
-        @start="captureChecklistOrder"
-        @end="persistChecklistOrder"
-      >
-        <template #item="{ element: item }">
-          <div class="group flex items-center gap-2 rounded-lg px-2 py-1.5 -mx-2 transition">
-            <!-- Drag handle -->
-            <div
-              class="prep-drag-handle cursor-grab opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 p-1.5 -m-1.5"
-              style="color: var(--color-text-muted); touch-action: none"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                <circle cx="9" cy="6" r="2"/><circle cx="15" cy="6" r="2"/>
-                <circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/>
-                <circle cx="9" cy="18" r="2"/><circle cx="15" cy="18" r="2"/>
-              </svg>
-            </div>
+        <!-- Error banner -->
+        <p v-if="checklistError" class="text-xs mb-3" style="color: #e05050">{{ checklistError }}</p>
 
-            <!-- Circular checkbox -->
+        <!-- Empty state + quick-start templates -->
+        <div v-if="!checklist.length" class="py-4 flex flex-col items-center gap-3">
+          <p class="text-sm" style="color: var(--color-text-muted)">Nothing to prepare yet</p>
+          <div class="flex flex-wrap justify-center gap-2">
             <button
-              class="w-[18px] h-[18px] rounded-full shrink-0 flex items-center justify-center transition"
-              :style="item.is_done
-                ? 'background: var(--color-primary); border: 1.5px solid var(--color-primary)'
-                : 'background: transparent; border: 1.5px solid var(--color-border)'"
-              :title="item.is_done ? 'Mark as not done' : 'Mark as done'"
-              @click="toggleItem(item)"
+              v-for="cat in categoryList"
+              :key="cat.value"
+              class="text-xs font-medium px-3 py-1.5 rounded-lg transition disabled:opacity-50"
+              style="border: 0.5px dashed var(--color-primary); color: var(--color-primary-dark); background: var(--color-bg)"
+              :disabled="seedingCategory !== null"
+              @click="seedTemplate(cat.value)"
             >
-              <svg
-                v-if="item.is_done"
-                xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24"
-                fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
-              >
-                <polyline points="20 6 9 17 4 12"/>
-              </svg>
-            </button>
-
-            <!-- Title: inline edit -->
-            <input
-              v-if="editingItemId === item.id"
-              :ref="setEditInputEl"
-              v-model="editingTitle"
-              type="text"
-              maxlength="255"
-              class="flex-1 min-w-0 text-sm rounded-md px-2 py-0.5 outline-none"
-              style="background: var(--color-bg); border: 1px solid var(--color-primary); color: var(--color-text)"
-              @keydown.enter.prevent="commitEdit(item)"
-              @keydown.esc="cancelItemEdit"
-              @blur="commitEdit(item)"
-            />
-            <button
-              v-else
-              class="flex-1 min-w-0 text-left text-sm truncate"
-              :style="item.is_done
-                ? 'color: var(--color-text-muted); text-decoration: line-through'
-                : 'color: var(--color-text)'"
-              title="Click to rename"
-              @click="startItemEdit(item)"
-            >
-              {{ item.title }}
-            </button>
-
-            <!-- Category chip / picker -->
-            <div class="relative shrink-0">
-              <button
-                v-if="item.category"
-                class="text-[11px] px-2 py-0.5 rounded-full font-medium transition"
-                style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-muted)"
-                title="Change tag"
-                @click="openCategoryMenu(item.id)"
-              >
-                {{ chipFor(item.category).emoji }} {{ chipFor(item.category).label }}
-              </button>
-              <button
-                v-else
-                class="text-[11px] px-2 py-0.5 rounded-full font-medium transition opacity-0 group-hover:opacity-100"
-                style="border: 1px dashed var(--color-border); color: var(--color-text-muted); background: transparent"
-                title="Add tag"
-                @click="openCategoryMenu(item.id)"
-              >
-                + Tag
-              </button>
-
-              <div
-                v-if="categoryMenuFor === item.id"
-                class="absolute right-0 top-full mt-1 z-20 rounded-lg py-1 min-w-[140px]"
-                style="background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: 0 8px 20px rgba(0,0,0,0.12)"
-              >
-                <button
-                  v-for="cat in categoryList"
-                  :key="cat.value"
-                  class="w-full text-left text-xs px-3 py-1.5 transition hover:opacity-70"
-                  style="color: var(--color-text); background: transparent"
-                  @click="setCategory(item, cat.value)"
-                >
-                  {{ cat.emoji }} {{ cat.label }}
-                </button>
-                <button
-                  v-if="item.category"
-                  class="w-full text-left text-xs px-3 py-1.5 transition hover:opacity-70"
-                  style="color: var(--color-text-muted); background: transparent"
-                  @click="setCategory(item, null)"
-                >
-                  Clear tag
-                </button>
-              </div>
-            </div>
-
-            <!-- Delete -->
-            <button
-              class="p-1 rounded-lg shrink-0 transition opacity-0 group-hover:opacity-100"
-              style="color: #e07070"
-              title="Delete item"
-              @click="deleteItem(item)"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
-                   fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="3 6 5 6 21 6"/>
-                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                <path d="M10 11v6"/><path d="M14 11v6"/>
-                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-              </svg>
+              {{ cat.emoji }} {{ cat.label }}
             </button>
           </div>
-        </template>
-      </draggable>
+        </div>
 
-      <!-- Inline add row (pinned at the bottom) -->
-      <div class="flex items-center gap-2 mt-2 px-2 -mx-2">
-        <div class="w-3 shrink-0" />
+        <!-- Items (draggable) -->
+        <draggable
+          v-else
+          :list="checklist"
+          item-key="id"
+          handle=".prep-drag-handle"
+          class="space-y-0.5"
+          @start="captureChecklistOrder"
+          @end="persistChecklistOrder"
+        >
+          <template #item="{ element: item }">
+            <div class="group flex items-center gap-2 rounded-lg px-2 py-1.5 -mx-2 transition">
+              <!-- Drag handle -->
+              <div
+                class="prep-drag-handle cursor-grab opacity-50 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity shrink-0 p-1.5 -m-1.5"
+                style="color: var(--color-text-muted); touch-action: none"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                  <circle cx="9" cy="6" r="2"/><circle cx="15" cy="6" r="2"/>
+                  <circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/>
+                  <circle cx="9" cy="18" r="2"/><circle cx="15" cy="18" r="2"/>
+                </svg>
+              </div>
+
+              <!-- Circular checkbox -->
+              <button
+                class="w-[18px] h-[18px] rounded-full shrink-0 flex items-center justify-center transition"
+                :style="item.is_done
+                  ? 'background: var(--color-primary); border: 1.5px solid var(--color-primary)'
+                  : 'background: transparent; border: 1.5px solid var(--color-border)'"
+                :title="item.is_done ? 'Mark as not done' : 'Mark as done'"
+                @click="toggleItem(item)"
+              >
+                <svg
+                  v-if="item.is_done"
+                  xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24"
+                  fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </button>
+
+              <!-- Title: inline edit -->
+              <input
+                v-if="editingItemId === item.id"
+                :ref="setEditInputEl"
+                v-model="editingTitle"
+                type="text"
+                maxlength="255"
+                class="flex-1 min-w-0 text-sm rounded-md px-2 py-0.5 outline-none"
+                style="background: var(--color-bg); border: 1px solid var(--color-primary); color: var(--color-text)"
+                @keydown.enter.prevent="commitEdit(item)"
+                @keydown.esc="cancelItemEdit"
+                @blur="commitEdit(item)"
+              />
+              <button
+                v-else
+                class="flex-1 min-w-0 text-left text-sm truncate"
+                :style="item.is_done
+                  ? 'color: var(--color-text-muted); text-decoration: line-through'
+                  : 'color: var(--color-text)'"
+                title="Click to rename"
+                @click="startItemEdit(item)"
+              >
+                {{ item.title }}
+              </button>
+
+              <!-- Category chip / picker -->
+              <div class="relative shrink-0">
+                <button
+                  v-if="item.category"
+                  class="text-[11px] px-2 py-0.5 rounded-full font-medium transition"
+                  style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-muted)"
+                  title="Change tag"
+                  @click="openCategoryMenu(item.id)"
+                >
+                  {{ chipFor(item.category).emoji }} {{ chipFor(item.category).label }}
+                </button>
+                <button
+                  v-else
+                  class="text-[11px] px-2 py-0.5 rounded-full font-medium transition opacity-0 group-hover:opacity-100"
+                  style="border: 1px dashed var(--color-border); color: var(--color-text-muted); background: transparent"
+                  title="Add tag"
+                  @click="openCategoryMenu(item.id)"
+                >
+                  + Tag
+                </button>
+
+                <div
+                  v-if="categoryMenuFor === item.id"
+                  class="absolute right-0 top-full mt-1 z-20 rounded-lg py-1 min-w-[140px]"
+                  style="background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: 0 8px 20px rgba(0,0,0,0.12)"
+                >
+                  <button
+                    v-for="cat in categoryList"
+                    :key="cat.value"
+                    class="w-full text-left text-xs px-3 py-1.5 transition hover:opacity-70"
+                    style="color: var(--color-text); background: transparent"
+                    @click="setCategory(item, cat.value)"
+                  >
+                    {{ cat.emoji }} {{ cat.label }}
+                  </button>
+                  <button
+                    v-if="item.category"
+                    class="w-full text-left text-xs px-3 py-1.5 transition hover:opacity-70"
+                    style="color: var(--color-text-muted); background: transparent"
+                    @click="setCategory(item, null)"
+                  >
+                    Clear tag
+                  </button>
+                </div>
+              </div>
+
+              <!-- Delete -->
+              <button
+                class="p-1 rounded-lg shrink-0 transition opacity-0 group-hover:opacity-100"
+                style="color: #e07070"
+                title="Delete item"
+                @click="deleteItem(item)"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                  <path d="M10 11v6"/><path d="M14 11v6"/>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+              </button>
+            </div>
+          </template>
+        </draggable>
+
+        <!-- Inline add row (pinned at the bottom) -->
+        <div class="flex items-center gap-2 mt-2 px-2 -mx-2">
+          <div class="w-3 shrink-0" />
+          <div
+            class="w-[18px] h-[18px] rounded-full shrink-0"
+            style="border: 1.5px dashed var(--color-border)"
+          />
+          <input
+            ref="addInputEl"
+            v-model="newItemTitle"
+            type="text"
+            placeholder="Add an item…"
+            class="flex-1 min-w-0 text-sm rounded-md px-2 py-1 outline-none bg-transparent"
+            style="color: var(--color-text); border: 1px solid transparent"
+            @keydown.enter.prevent="submitNewItem"
+            @focus="checklistError = ''"
+          />
+        </div>
+
+        <!-- Click-away backdrop for the category menu -->
         <div
-          class="w-[18px] h-[18px] rounded-full shrink-0"
-          style="border: 1.5px dashed var(--color-border)"
-        />
-        <input
-          ref="addInputEl"
-          v-model="newItemTitle"
-          type="text"
-          placeholder="Add an item…"
-          class="flex-1 min-w-0 text-sm rounded-md px-2 py-1 outline-none bg-transparent"
-          style="color: var(--color-text); border: 1px solid transparent"
-          @keydown.enter.prevent="submitNewItem"
-          @focus="checklistError = ''"
+          v-if="categoryMenuFor"
+          class="fixed inset-0 z-10"
+          @click="categoryMenuFor = null"
         />
       </div>
-
-      <!-- Click-away backdrop for the category menu -->
-      <div
-        v-if="categoryMenuFor"
-        class="fixed inset-0 z-10"
-        @click="categoryMenuFor = null"
-      />
     </div>
 
     <!-- Itinerary section -->
@@ -449,13 +462,23 @@
         <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">
           Itinerary by day
         </h2>
-        <button
-          class="text-xs font-medium px-3 py-1.5 rounded-lg transition"
-          style="border: 0.5px dashed var(--color-primary); color: var(--color-primary-dark); background: var(--color-surface)"
-          @click="tripStore.addDay(props.id)"
-        >
-          + Add day
-        </button>
+        <div class="flex items-center gap-2">
+          <button
+            v-if="trip.days.length"
+            class="text-xs font-medium px-3 py-1.5 rounded-lg transition hover:opacity-70"
+            style="color: var(--color-text-muted)"
+            @click="toggleAllDays"
+          >
+            {{ anyDayExpanded ? 'Collapse all' : 'Expand all' }}
+          </button>
+          <button
+            class="text-xs font-medium px-3 py-1.5 rounded-lg transition"
+            style="border: 0.5px dashed var(--color-primary); color: var(--color-primary-dark); background: var(--color-surface)"
+            @click="tripStore.addDay(props.id)"
+          >
+            + Add day
+          </button>
+        </div>
       </div>
 
       <!-- Error banner -->
@@ -480,15 +503,52 @@
 
       <!-- Day cards -->
       <div v-for="day in trip.days" :key="day.number" class="mb-6 group/day">
-        <div class="flex items-center justify-between mb-3">
-          <h3
-            class="text-xs font-semibold uppercase tracking-wider"
+        <!-- Header: becomes a compact card (and a drop target) while collapsed -->
+        <div
+          class="relative flex items-center gap-3"
+          :class="isDayCollapsed(day.number) ? 'rounded-xl px-5 py-3.5' : 'mb-3'"
+          :style="isDayCollapsed(day.number) ? 'background: var(--color-surface); border: 1px solid var(--color-border)' : ''"
+        >
+          <div class="flex items-center min-w-0">
+            <CollapseToggle
+              :expanded="!isDayCollapsed(day.number)"
+              :controls="`trip-day-${day.number}-body`"
+              :label="`day ${day.number}`"
+              @click="toggleDay(day.number)"
+            />
+            <h3
+              class="text-xs font-semibold uppercase tracking-wider"
+              style="color: var(--color-text-muted)"
+            >
+              Day {{ day.number }}{{ day.label ? ' — ' + day.label : '' }}
+            </h3>
+          </div>
+          <p
+            v-if="isDayCollapsed(day.number)"
+            class="ml-auto text-xs font-medium text-right"
             style="color: var(--color-text-muted)"
           >
-            Day {{ day.number }}{{ day.label ? ' — ' + day.label : '' }}
-          </h3>
+            {{ daySummary(day) }}
+          </p>
+
+          <!-- Collapsed drop target. Its list is a throwaway: onCollapsedDayDrop appends
+               the stop to the real day. Ignores the pointer unless a stop is being
+               dragged, so the header buttons underneath stay clickable. -->
+          <draggable
+            v-if="isDayCollapsed(day.number)"
+            :list="newDropList()"
+            :group="{ name: 'stops', pull: false, put: true }"
+            item-key="id"
+            class="collapsed-day-drop absolute inset-0 z-10 rounded-xl overflow-hidden"
+            :class="{ 'pointer-events-none': !draggingStop }"
+            @change="(e) => onCollapsedDayDrop(day, e)"
+          >
+            <template #item><div /></template>
+          </draggable>
+
           <button
             class="p-1 rounded-lg transition opacity-0 group-hover/day:opacity-100"
+            :class="{ 'ml-auto': !isDayCollapsed(day.number) }"
             style="color: #e07070"
             title="Delete day"
             @click="promptDeleteDay(day.number)"
@@ -504,6 +564,8 @@
         </div>
 
         <div
+          v-show="!isDayCollapsed(day.number)"
+          :id="`trip-day-${day.number}-body`"
           class="rounded-xl px-5 py-4"
           style="background: var(--color-surface); border: 1px solid var(--color-border)"
         >
@@ -516,7 +578,8 @@
             class="space-y-3 mb-4"
             :class="{ 'min-h-[3rem] rounded-lg flex items-center justify-center': day.stops.length === 0 }"
             :style="day.stops.length === 0 ? 'border: 1px dashed var(--color-border)' : ''"
-            @start="captureStopOrder"
+            @start="onStopDragStart"
+            @end="draggingStop = false"
             @change="(e) => onStopChange(day, e)"
           >
             <template v-if="day.stops.length === 0" #header>
@@ -643,6 +706,8 @@ import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import draggable from 'vuedraggable'
 import { useTripStore, CHECKLIST_CATEGORIES } from '@/stores/trip'
+import { useTripCollapse } from '@/composables/useTripCollapse'
+import CollapseToggle from '@/components/CollapseToggle.vue'
 import AddStopDialog from '@/components/AddStopDialog.vue'
 import DeleteConfirmDialog from '@/components/DeleteConfirmDialog.vue'
 import DiscardConfirmDialog from '@/components/DiscardConfirmDialog.vue'
@@ -657,6 +722,21 @@ const trip = computed(() => tripStore.getById(props.id))
 onMounted(() => {
   if (!trip.value && !tripStore.loading) tripStore.fetchAll()
 })
+
+// ── Collapsible sections ──────────────────────────────────────────────────────
+const {
+  budgetCollapsed, checklistCollapsed, toggleBudget, toggleChecklist,
+  isDayCollapsed, anyDayExpanded, toggleDay, toggleAllDays, forgetDay,
+} = useTripCollapse(() => props.id, () => trip.value)
+
+const formatCost = (amount) => `${amount.toLocaleString()} ${trip.value?.currency || 'VND'}`
+const dayCost = (day) => day.stops.reduce((sum, stop) => sum + (stop.raw_cost || 0), 0)
+
+function daySummary(day) {
+  const count = `${day.stops.length} stop${day.stops.length === 1 ? '' : 's'}`
+  const cost = dayCost(day)
+  return cost > 0 ? `${count} · ${formatCost(cost)}` : count
+}
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const typeEmoji = { hotel: '🏨', flight: '✈️', food: '🍜', activity: '🎯' }
@@ -798,8 +878,7 @@ function handleBack() {
 // ── Budget tracking ───────────────────────────────────────────────────────────
 const totalSpent = computed(() => {
   if (!trip.value) return 0
-  return trip.value.days.reduce((sum, day) =>
-    sum + day.stops.reduce((s, stop) => s + (stop.raw_cost || 0), 0), 0)
+  return trip.value.days.reduce((sum, day) => sum + dayCost(day), 0)
 })
 
 const budgetPct = computed(() => {
@@ -821,6 +900,12 @@ function openAddStop(dayNumber) {
 // ── Reorder stops (drag, including cross-day) ───────────────────────────────────
 const stopOrderError = ref('')
 const stopOrderBeforeDrag = ref(null)
+const draggingStop = ref(false)
+
+function onStopDragStart() {
+  draggingStop.value = true
+  captureStopOrder()
+}
 
 // Snapshot every day up front: a cross-day drag touches two days, and a failure
 // must revert both to their pre-drag state.
@@ -833,6 +918,17 @@ function captureStopOrder() {
 // was dropped into; `removed` fires on the source day, which the backend recompacts.
 function onStopChange(day, evt) {
   if (evt.moved || evt.added) persistStopOrder(day)
+}
+
+// A call, not an inline `[]`: production builds treat a literal as constant and never
+// replace it, so vuedraggable's splice would leave the dropped stop in the target.
+const newDropList = () => []
+
+// By the time `change` fires the stop has already left its source day.
+function onCollapsedDayDrop(day, evt) {
+  if (!evt.added) return
+  day.stops.push(evt.added.element)
+  persistStopOrder(day)
 }
 
 async function persistStopOrder(day) {
@@ -882,6 +978,7 @@ function promptDeleteDay(dayNumber) {
 
 function confirmDeleteDay() {
   if (deleteDayTarget.value == null) return
+  forgetDay(deleteDayTarget.value)
   tripStore.removeDay(props.id, deleteDayTarget.value)
   deleteDayTarget.value = null
 }
@@ -916,6 +1013,8 @@ const orderBeforeDrag = ref(null)
 
 function reportChecklistError(e) {
   checklistError.value = e?.message || 'Something went wrong. Please try again.'
+  // The message is in the collapsible body: a late failure must not go unseen.
+  if (checklistCollapsed.value) toggleChecklist()
 }
 
 async function submitNewItem() {
@@ -1024,3 +1123,9 @@ async function persistChecklistOrder() {
   }
 }
 </script>
+
+<style>
+/* The dragged row is parked inside the drop target; show a highlight instead of it. */
+.collapsed-day-drop > * { opacity: 0; }
+.collapsed-day-drop:has(> *) { outline: 2px dashed var(--color-primary); outline-offset: -2px; }
+</style>

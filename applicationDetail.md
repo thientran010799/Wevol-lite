@@ -2,6 +2,11 @@
 
 Single source of truth for this project. Read this at the start of every working session before making any changes.
 
+**Maintenance rule:** every PR that adds or changes a feature updates this file in
+the same PR — schema changes → §7, endpoint changes → §8, store changes → §9,
+new files → §6, user-visible behaviour → §13. `CLAUDE.md` has the full mapping
+under *Keeping the Docs in Sync*. A feature is not done until this file describes it.
+
 ---
 
 ## 1. What This App Is
@@ -124,7 +129,8 @@ Wevol-lite/
 │               ├── V1__init_schema.sql    ← all tables
 │               ├── V2__add_url_to_memory_media.sql
 │               ├── V3__add_search_vectors.sql  ← tsvector + triggers
-│               └── V4__add_couples_table.sql   ← couples table + seed row
+│               ├── V4__add_couples_table.sql   ← couples table + seed row
+│               └── V5__add_trip_checklist.sql  ← trip_checklist_items table
 └── frontend/
     ├── vercel.json                        ← SPA rewrite rule
     ├── vite.config.js                     ← proxy /api → backend
@@ -142,12 +148,15 @@ Wevol-lite/
         │   ├── trip.js
         │   ├── search.js
         │   └── ui.js
+        ├── composables/
+        │   └── useTripCollapse.js         ← collapsed trip sections, persisted per trip in localStorage
         ├── components/
         │   ├── AppShell.vue               ← sidebar + mobile nav (no NotificationBell)
         │   ├── AddMemoryDialog.vue
         │   ├── AddAlbumDialog.vue
         │   ├── AddTripDialog.vue
         │   ├── AddStopDialog.vue
+        │   ├── CollapseToggle.vue         ← chevron button for collapsible sections
         │   ├── EditActionBar.vue
         │   ├── DeleteConfirmDialog.vue
         │   ├── DiscardConfirmDialog.vue
@@ -162,8 +171,8 @@ Wevol-lite/
             ├── MemoryDetailView.vue
             ├── GalleryView.vue            ← album list
             ├── GalleryFolderView.vue      ← photos inside album
-            ├── TripsView.vue
-            ├── TripDetailView.vue         ← itinerary + stops + budget
+            ├── TripsView.vue              ← trip list + checklist readiness count
+            ├── TripDetailView.vue         ← itinerary + stops + budget + preparation checklist
             └── ProfileView.vue            ← set couple name + start date + anniversary (persisted)
 ```
 
@@ -392,6 +401,16 @@ DashboardView and TimelineView use `auth.couple.start_date` for the days-togethe
 ProfileView lets the user set `couple.name`, `couple.start_date`, and
 `couple.anniversary`; changes are saved via `updateCouple` and survive reloads.
 
+### Trip detail collapse state
+
+`src/composables/useTripCollapse.js` holds which sections of a trip's detail page are
+collapsed. It is a per-device view preference: stored in `localStorage` under
+`wevol.tripCollapse.<tripId>` as `{ days: number[], budget: boolean, checklist: boolean }`
+(collapsed day numbers + flags) and never sent to the backend. No key means everything
+is expanded; unavailable storage or invalid JSON falls back to the same. Day numbers
+that no longer exist are pruned, deleting a day shifts the later entries along with the
+store's renumbering, and `tripStore.remove` clears the trip's key.
+
 ---
 
 ## 10. Photo Upload Flow
@@ -448,6 +467,8 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 | Memories CRUD | `MemoriesView.vue`, `MemoryDetailView.vue`, `memory/` backend | With photo attach, mood, location, date |
 | Photo upload | `GalleryView.vue`, `GalleryFolderView.vue`, `media/` backend | Presigned R2 upload, album management |
 | Trip planning | `TripsView.vue`, `TripDetailView.vue`, `trip/` backend | Day-by-day stops, budget tracker, drag-drop reorder within and across days (or change a stop's day in the edit dialog); failed reorders revert the affected days and show an error banner |
+| Collapsible trip sections | `TripDetailView.vue`, `CollapseToggle.vue`, `composables/useTripCollapse.js` | Budget, checklist and each day collapse to a one-line summary; "Collapse all" / "Expand all" for days; remembered per trip on the device; dropping a stop on a collapsed day appends it to that day |
+| Trip preparation checklist | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js`, `trip/` backend | Items with optional category, template chips (bulk add), tick-off, drag-drop reorder, readiness count on the trips list |
 | Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | Searches memories + trips via tsvector |
 | Profile | `ProfileView.vue`, `stores/auth.js`, `couple/` backend | Set couple name, start date, anniversary; persisted via GET/PUT `/api/couple` |
 
