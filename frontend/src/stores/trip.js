@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api/axios'
 import dayjs from 'dayjs'
+import { clearTripCollapse } from '@/composables/useTripCollapse'
 
 const MOCK_TRIPS = [
   {
@@ -617,6 +618,7 @@ export const useTripStore = defineStore('trip', () => {
       // proceed with local removal even if backend fails
     }
     trips.value = trips.value.filter(t => String(t.id) !== String(id))
+    clearTripCollapse(id)
   }
 
   return {
