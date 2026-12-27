@@ -130,7 +130,8 @@ Wevol-lite/
 │               ├── V2__add_url_to_memory_media.sql
 │               ├── V3__add_search_vectors.sql  ← tsvector + triggers
 │               ├── V4__add_couples_table.sql   ← couples table + seed row
-│               └── V5__add_trip_checklist.sql  ← trip_checklist_items table
+│               ├── V5__add_trip_checklist.sql  ← trip_checklist_items table
+│               └── V6__remap_trip_stop_types.sql  ← remap trip_stops.place_type to living/moving/food/shopping/other
 └── frontend/
     ├── vercel.json                        ← SPA rewrite rule
     ├── vite.config.js                     ← proxy /api → backend

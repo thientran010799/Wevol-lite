@@ -66,7 +66,7 @@ Wevol-lite/
 │   └── src/main/
 │       ├── resources/
 │       │   ├── application.yml
-│       │   └── db/migration/   # Flyway V1..V5 (schema, search vectors, couples, trip checklist)
+│       │   └── db/migration/   # Flyway V1..V6 (schema, search vectors, couples, trip checklist, stop-type remap)
 │       └── java/com/wevol/
 │           ├── WevolApplication.java
 │           ├── config/         # AppConstants, R2Config, CorsConfig
