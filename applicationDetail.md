@@ -269,7 +269,7 @@ Wevol-lite/
 | day_number | INT | 1-based |
 | time | VARCHAR(50) | e.g. "09:00" |
 | place_name | VARCHAR(255) | required |
-| place_type | VARCHAR(50) | hotel / flight / food / activity |
+| place_type | VARCHAR(50) | living / moving / food / shopping / other (validated; null → other) |
 | address | VARCHAR(255) | |
 | notes | TEXT | |
 | cost | DECIMAL(10,2) | |
@@ -356,6 +356,12 @@ is appended to the end of that day and its old day is recompacted. Empty days ar
 not persisted — a day with no stops is not returned by `GET`, so dragging the last
 stop out of a day makes that day disappear on the next reload (same as an unsaved
 "Add day").
+
+Stop `placeType` (on `POST /stops` and `PUT /stops/{stopId}`) must be one of five
+lowercase values: `living`, `moving`, `food`, `shopping`, `other`. A null or omitted
+`placeType` is stored as `other`; any other value (including different casing or an
+empty string) → `400` with `errors.placeType`. Responses therefore always carry one
+of the five values.
 
 `TripResponse` embeds the checklist as `checklist: TripChecklistItemResponse[]`
 (alongside `stops`), ordered by `position`, for **both** `GET /api/trips` and

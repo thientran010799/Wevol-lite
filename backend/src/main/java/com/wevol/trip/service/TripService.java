@@ -251,7 +251,7 @@ public class TripService {
                                   String address, String notes, BigDecimal cost, String currency) {
         stop.setTime(time);
         stop.setPlaceName(placeName.trim());
-        stop.setPlaceType(placeType);
+        stop.setPlaceType(placeType == null ? TripStopTypes.DEFAULT : placeType);
         stop.setAddress(address);
         stop.setNotes(notes);
         stop.setCost(cost);
