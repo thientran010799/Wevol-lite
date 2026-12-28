@@ -186,6 +186,7 @@ const errors = reactive({ place_name: '' })
 const saving = ref(false)
 const focusedField = ref(null)
 
+// immediate: the edit dialog is mounted already open, so the first open is not a change.
 watch(() => props.modelValue, (val) => {
   if (val) {
     if (props.initialStop) {
@@ -202,7 +203,7 @@ watch(() => props.modelValue, (val) => {
     errors.place_name = ''
     focusedField.value = null
   }
-})
+}, { immediate: true })
 
 function cancel() {
   emit('update:modelValue', false)
