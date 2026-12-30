@@ -19,15 +19,15 @@
           <label class="block text-xs font-medium mb-2" style="color: var(--color-text-muted)">Type</label>
           <div class="grid grid-cols-5 gap-1.5">
             <button
-              v-for="t in STOP_TYPES"
-              :key="t.value"
+              v-for="type in STOP_TYPES"
+              :key="type.value"
               type="button"
               class="flex flex-col items-center gap-1 min-w-0 px-0.5 py-2 rounded-xl text-[11px] font-medium transition cursor-pointer"
-              :style="form.type === t.value ? typeActiveStyle : typeDefaultStyle"
-              @click="form.type = t.value"
+              :style="form.type === type.value ? typeActiveStyle : typeDefaultStyle"
+              @click="form.type = type.value"
             >
-              <span class="text-lg leading-none">{{ t.icon }}</span>
-              <span class="w-full truncate text-center">{{ t.label }}</span>
+              <span class="text-lg leading-none">{{ type.icon }}</span>
+              <span class="w-full truncate text-center">{{ t('stopType.' + type.value) }}</span>
             </button>
           </div>
         </div>
@@ -77,15 +77,15 @@
           <div>
             <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Cost</label>
             <input
-              :value="form.cost"
+              :value="costDisplay"
               type="text"
-              inputmode="numeric"
+              inputmode="decimal"
               placeholder="0"
               class="w-full rounded-lg px-3 py-2 text-sm outline-none"
               :style="fieldStyle(focusedField === 'cost')"
               @input="onCostInput"
-              @focus="focusedField = 'cost'"
-              @blur="focusedField = null"
+              @focus="focusedField = 'cost'; onCostFocus()"
+              @blur="focusedField = null; onCostBlur()"
             />
           </div>
         </div>
@@ -130,6 +130,9 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
 import { useTripStore } from '@/stores/trip'
+import { useAmountInput } from '@/composables/useAmountInput'
+import { t } from '@/i18n'
+import { dayTitle } from '@/i18n/tripText'
 import { STOP_TYPES, DEFAULT_STOP_TYPE, getStopType } from '@/constants/stopTypes'
 
 const props = defineProps({
@@ -150,7 +153,7 @@ const dayOptions = computed(() => {
   const trip = tripStore.getById(props.tripId)
   return (trip?.days || []).map(d => ({
     number: d.number,
-    label:  `Day ${d.number}${d.label ? ' — ' + d.label : ''}`,
+    label:  dayTitle(trip, d.number),
   }))
 })
 
@@ -159,23 +162,11 @@ const typeDefaultStyle = 'background: var(--color-bg); border: 1.5px solid var(-
 const fieldStyle = (focused) =>
   `background: var(--color-bg); border: 1px solid ${focused ? 'var(--color-primary)' : 'var(--color-border)'}; color: var(--color-text)`
 
-function onCostInput(e) {
-  const digits = e.target.value.replace(/[^0-9]/g, '')
-  const formatted = digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, "'") : ''
-  form.cost = formatted
-  e.target.value = formatted
-}
-
-function formatCost(rawCost) {
-  if (rawCost == null || rawCost === '') return ''
-  return String(rawCost).replace(/\B(?=(\d{3})+(?!\d))/g, "'")
-}
-
 const defaultForm = () => ({
   type: DEFAULT_STOP_TYPE,
   place_name: '',
   time: '',
-  cost: '',
+  cost: null, // number, see useAmountInput
   currency: 'VND',
   address: '',
   day_number: props.dayNumber,
@@ -186,6 +177,14 @@ const errors = reactive({ place_name: '' })
 const saving = ref(false)
 const focusedField = ref(null)
 
+const {
+  display: costDisplay, onFocus: onCostFocus, onInput: onCostInput, onBlur: onCostBlur, reset: resetCost,
+} = useAmountInput({
+  get: () => form.cost,
+  set: (value) => { form.cost = value },
+  live: true,
+})
+
 // immediate: the edit dialog is mounted already open, so the first open is not a change.
 watch(() => props.modelValue, (val) => {
   if (val) {
@@ -193,13 +192,14 @@ watch(() => props.modelValue, (val) => {
       form.type       = getStopType(props.initialStop.type).value
       form.place_name = props.initialStop.place    || ''
       form.time       = props.initialStop.time     || ''
-      form.cost       = formatCost(props.initialStop.raw_cost)
-      form.currency   = 'VND'
+      form.cost       = props.initialStop.raw_cost ?? null
+      form.currency   = props.initialStop.currency || 'VND'
       form.address    = props.initialStop.address  || ''
       form.day_number = props.dayNumber
     } else {
       Object.assign(form, defaultForm())
     }
+    resetCost()
     errors.place_name = ''
     focusedField.value = null
   }
@@ -217,7 +217,7 @@ async function save() {
     type:       form.type,
     place_name: form.place_name.trim(),
     time:       form.time || null,
-    cost:       form.cost ? Number(form.cost.replace(/'/g, '')) : null,
+    cost:       form.cost,
     currency:   form.currency,
     address:    form.address.trim() || null,
     day_number: form.day_number,

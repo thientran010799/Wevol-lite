@@ -1,146 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api from '@/api/axios'
-import dayjs from 'dayjs'
 import { clearTripCollapse } from '@/composables/useTripCollapse'
 import { DEFAULT_STOP_TYPE } from '@/constants/stopTypes'
-
-const MOCK_TRIPS = [
-  {
-    id: '1',
-    name: 'Da Nang beach',
-    start_date: '2025-05-10',
-    end_date: '2025-05-14',
-    dates: 'May 10–14, 2025',
-    status: 'planning',
-    raw_budget: 8400000,
-    currency: 'VND',
-    budget: '8,400,000 VND',
-    duration: '5 days',
-    notes: null,
-    days: [
-      {
-        number: 1, label: 'May 10',
-        stops: [
-          { id: 's1', type: 'moving',   place: 'Flight HAN → DAD',          time: '07:30', address: null,                   cost: '1,200,000 VND',    raw_cost: 1200000 },
-          { id: 's2', type: 'living',   place: 'Mường Thanh Luxury',         time: '14:00', address: 'Bắc Mỹ Phú, Da Nang', cost: '850,000 VND/night', raw_cost: 850000 },
-          { id: 's3', type: 'food',     place: 'Dinner at Bà Mị',            time: '19:00', address: 'Ngũ Hành Sơn',        cost: null,               raw_cost: null },
-        ],
-      },
-      {
-        number: 2, label: 'May 11',
-        stops: [
-          { id: 's4', type: 'other',    place: 'Marble Mountains',           time: '08:00', address: 'Ngũ Hành Sơn',        cost: '40,000 VND',       raw_cost: 40000 },
-          { id: 's5', type: 'food',     place: 'Bún chả cá Bà Tới',          time: '12:00', address: 'Quận Hải Châu',       cost: null,               raw_cost: null },
-          { id: 's6', type: 'other',    place: 'My Khe Beach',                time: '15:00', address: 'Sơn Trà',             cost: null,               raw_cost: null },
-        ],
-      },
-    ],
-  },
-  {
-    id: '2',
-    name: 'Phu Quoc island',
-    start_date: '2024-12-26',
-    end_date: '2024-12-31',
-    dates: 'Dec 26–31, 2024',
-    status: 'done',
-    raw_budget: 12000000,
-    currency: 'VND',
-    budget: '12,000,000 VND',
-    duration: '6 days',
-    notes: null,
-    days: [
-      {
-        number: 1, label: 'Dec 26',
-        stops: [
-          { id: 's1', type: 'moving', place: 'Flight SGN → PQC',              time: '10:00', address: null,      cost: '1,500,000 VND',    raw_cost: 1500000 },
-          { id: 's2', type: 'living', place: 'Premier Residences Phu Quoc',    time: '13:00', address: 'Bãi Dài', cost: '2,200,000 VND/night', raw_cost: 2200000 },
-        ],
-      },
-    ],
-  },
-  {
-    id: '3',
-    name: 'Hanoi culture',
-    start_date: '2024-04-03',
-    end_date: '2024-04-06',
-    dates: 'Apr 3–6, 2024',
-    status: 'done',
-    raw_budget: 5200000,
-    currency: 'VND',
-    budget: '5,200,000 VND',
-    duration: '4 days',
-    notes: null,
-    days: [],
-  },
-  {
-    id: '4',
-    name: 'Bangkok',
-    start_date: '2024-10-08',
-    end_date: '2024-10-12',
-    dates: 'Oct 8–12, 2024',
-    status: 'done',
-    raw_budget: 18500000,
-    currency: 'VND',
-    budget: '18,500,000 VND',
-    duration: '5 days',
-    notes: null,
-    days: [],
-  },
-]
-
-function buildDisplayStrings({ start_date, end_date, raw_budget, currency }) {
-  const result = {}
-  if (start_date && end_date) {
-    const s = dayjs(start_date)
-    const e = dayjs(end_date)
-    result.dates = s.year() === e.year() && s.month() === e.month()
-      ? `${s.format('MMM D')}–${e.format('D, YYYY')}`
-      : `${s.format('MMM D')} – ${e.format('MMM D, YYYY')}`
-    const n = e.diff(s, 'day') + 1
-    result.duration = `${n} day${n !== 1 ? 's' : ''}`
-  } else if (start_date) {
-    result.dates = dayjs(start_date).format('MMM D, YYYY')
-    result.duration = ''
-  } else {
-    result.dates = ''
-    result.duration = ''
-  }
-  result.budget = raw_budget != null && raw_budget !== ''
-    ? `${Number(raw_budget).toLocaleString()} ${currency || 'VND'}`
-    : ''
-  return result
-}
+import { appError, tList } from '@/i18n'
 
 export const CHECKLIST_CATEGORIES = ['documents', 'packing', 'booking', 'money']
-
-// Quick-start templates behind the empty-state chips — seeded in a single bulk request.
-export const CHECKLIST_TEMPLATES = {
-  documents: [
-    'Passports valid 6+ months',
-    'Visa / entry requirements checked',
-    'Travel insurance sorted',
-    'Copies of ID saved offline',
-  ],
-  packing: [
-    'Chargers & power adapter',
-    'Toiletries',
-    'Weather-appropriate clothes',
-    'Medication / first aid kit',
-  ],
-  booking: [
-    'Flights confirmed',
-    'Accommodation confirmed',
-    'Airport transfer arranged',
-    'Activity tickets booked',
-  ],
-  money: [
-    'Cash / currency exchanged',
-    'Bank notified of travel dates',
-    'Daily budget agreed',
-    'Backup payment card packed',
-  ],
-}
 
 const MAX_CHECKLIST_TITLE = 255
 
@@ -160,13 +25,13 @@ function normalizeChecklist(items) {
     .map(normalizeChecklistItem)
 }
 
-// Converts API response (camelCase, flat stops[]) → store shape (snake_case, days[])
+// Converts API response (camelCase, flat stops[]) → store shape (snake_case, days[]).
+// Raw data only: views format dates and amounts, so they follow the language.
 function normalizeTrip(t) {
   const start_date = t.startDate || null
   const end_date   = t.endDate   || null
   const raw_budget = t.budget != null ? Number(t.budget) : null
   const currency   = t.currency || 'VND'
-  const display    = buildDisplayStrings({ start_date, end_date, raw_budget, currency })
 
   const stopsByDay = {}
   for (const s of (t.stops || [])) {
@@ -178,8 +43,8 @@ function normalizeTrip(t) {
       place:    s.placeName || '',
       time:     s.time     || null,
       address:  s.address  || null,
-      cost:     s.cost != null ? `${Number(s.cost).toLocaleString()} ${s.currency || currency}` : null,
       raw_cost: s.cost != null ? Number(s.cost) : null,
+      currency: s.currency || currency,
     })
   }
 
@@ -188,7 +53,6 @@ function normalizeTrip(t) {
     .sort((a, b) => a - b)
     .map(dn => ({
       number: dn,
-      label:  start_date ? dayjs(start_date).add(dn - 1, 'day').format('MMM D') : '',
       stops:  stopsByDay[dn],
     }))
 
@@ -197,7 +61,6 @@ function normalizeTrip(t) {
     name: t.name,
     start_date,
     end_date,
-    ...display,
     status:     t.status     || 'planning',
     raw_budget,
     currency,
@@ -228,12 +91,6 @@ export const useTripStore = defineStore('trip', () => {
   }
 
   async function create(payload) {
-    const display = buildDisplayStrings({
-      start_date: payload.start_date,
-      end_date:   payload.end_date,
-      raw_budget: payload.budget,
-      currency:   payload.currency,
-    })
     try {
       const { data } = await api.post('/trips', {
         name:      payload.name,
@@ -253,7 +110,6 @@ export const useTripStore = defineStore('trip', () => {
         name:       payload.name,
         start_date: payload.start_date || null,
         end_date:   payload.end_date   || null,
-        ...display,
         status:     payload.status  || 'planning',
         raw_budget: payload.budget != null ? Number(payload.budget) : null,
         currency:   payload.currency || 'VND',
@@ -267,13 +123,6 @@ export const useTripStore = defineStore('trip', () => {
   }
 
   async function update(id, payload) {
-    const existing = trips.value.find(t => String(t.id) === String(id))
-    const display = buildDisplayStrings({
-      start_date: payload.start_date !== undefined ? payload.start_date : existing?.start_date,
-      end_date:   payload.end_date   !== undefined ? payload.end_date   : existing?.end_date,
-      raw_budget: payload.raw_budget !== undefined ? payload.raw_budget : existing?.raw_budget,
-      currency:   payload.currency   !== undefined ? payload.currency   : existing?.currency,
-    })
     try {
       const { data } = await api.put(`/trips/${id}`, {
         name:      payload.name,
@@ -304,7 +153,6 @@ export const useTripStore = defineStore('trip', () => {
         raw_budget: payload.raw_budget,
         currency:   payload.currency,
         notes:      payload.notes,
-        ...display,
       }
       const idx = trips.value.findIndex(t => String(t.id) === String(id))
       if (idx !== -1) trips.value[idx] = { ...trips.value[idx], ...fullUpdate }
@@ -318,16 +166,10 @@ export const useTripStore = defineStore('trip', () => {
     const nextNumber = trip.days.length > 0
       ? Math.max(...trip.days.map(d => d.number)) + 1
       : 1
-    const label = trip.start_date
-      ? dayjs(trip.start_date).add(nextNumber - 1, 'day').format('MMM D')
-      : ''
-    trip.days.push({ number: nextNumber, label, stops: [] })
+    trip.days.push({ number: nextNumber, stops: [] })
   }
 
   async function addStop(tripId, dayNumber, stop) {
-    const costDisplay = stop.cost
-      ? `${Number(stop.cost).toLocaleString()} ${stop.currency || 'VND'}`
-      : null
     const tempId = crypto.randomUUID()
     const newStop = {
       id:       tempId,
@@ -335,8 +177,8 @@ export const useTripStore = defineStore('trip', () => {
       place:    stop.place_name,
       time:     stop.time     || null,
       address:  stop.address  || null,
-      cost:     costDisplay,
       raw_cost: stop.cost ? Number(stop.cost) : null,
+      currency: stop.currency || 'VND',
     }
     const trip = trips.value.find(t => String(t.id) === String(tripId))
     if (trip) {
@@ -372,9 +214,6 @@ export const useTripStore = defineStore('trip', () => {
   // differs, moves the stop to the end of that target day — both locally and via the
   // dayNumber sent to the backend.
   function updateStop(tripId, dayNumber, stopId, updated) {
-    const costDisplay = updated.cost
-      ? `${Number(updated.cost).toLocaleString()} ${updated.currency || 'VND'}`
-      : null
     const trip = trips.value.find(t => String(t.id) === String(tripId))
     if (!trip) return
     const sourceDay = trip.days.find(d => d.number === dayNumber)
@@ -389,8 +228,8 @@ export const useTripStore = defineStore('trip', () => {
       place:    updated.place_name,
       time:     updated.time    || null,
       address:  updated.address || null,
-      cost:     costDisplay,
-      raw_cost: updated.cost ? Number(updated.cost) : null,
+      raw_cost: updated.cost != null ? Number(updated.cost) : null,
+      currency: updated.currency || 'VND',
     }
 
     if (targetDayNumber !== dayNumber) {
@@ -409,7 +248,7 @@ export const useTripStore = defineStore('trip', () => {
       placeType: updated.type      || DEFAULT_STOP_TYPE,
       address:   updated.address   || null,
       notes:     updated.notes     || null,
-      cost:      updated.cost ? Number(updated.cost) : null,
+      cost:      updated.cost != null ? Number(updated.cost) : null,
       currency:  updated.currency  || 'VND',
     }).catch(() => {})
   }
@@ -427,12 +266,7 @@ export const useTripStore = defineStore('trip', () => {
     const trip = trips.value.find(t => String(t.id) === String(tripId))
     if (!trip) return
     trip.days = trip.days.filter(d => d.number !== dayNumber)
-    trip.days.forEach((d, i) => {
-      d.number = i + 1
-      d.label = trip.start_date
-        ? dayjs(trip.start_date).add(i, 'day').format('MMM D')
-        : ''
-    })
+    trip.days.forEach((d, i) => { d.number = i + 1 })
     api.delete(`/trips/${tripId}/days/${dayNumber}`).catch(() => {})
   }
 
@@ -453,7 +287,7 @@ export const useTripStore = defineStore('trip', () => {
           if (day) day.stops = snap.stops
         }
       }
-      throw new Error('Could not save the new order. Order reverted.')
+      throw appError('errors.orderNotSaved')
     }
   }
 
@@ -474,7 +308,7 @@ export const useTripStore = defineStore('trip', () => {
     const clean = (title || '').trim()
     if (!clean) return null
     if (clean.length > MAX_CHECKLIST_TITLE) {
-      throw new Error(`Keep it under ${MAX_CHECKLIST_TITLE} characters.`)
+      throw appError('errors.tooLong', { max: MAX_CHECKLIST_TITLE })
     }
     return clean
   }
@@ -507,22 +341,22 @@ export const useTripStore = defineStore('trip', () => {
       return list[idx] || optimistic
     } catch {
       trip.checklist = list.filter(i => i.id !== tempId)
-      throw new Error('Could not add that item. Please try again.')
+      throw appError('errors.checklistAdd')
     }
   }
 
+  // Adds the category's template items in the active language, in a single bulk request.
   async function seedChecklistTemplate(tripId, category) {
     const trip = findTrip(tripId)
-    if (!trip) return
-    const titles = CHECKLIST_TEMPLATES[category]
-    if (!titles) return
+    if (!trip || !CHECKLIST_CATEGORIES.includes(category)) return
+    const titles = tList(`checklist.templates.${category}`)
     try {
       const { data } = await api.post(`/trips/${tripId}/checklist/bulk`, {
         items: titles.map(title => ({ title, category })),
       })
       ensureChecklist(trip).push(...normalizeChecklist(data))
     } catch {
-      throw new Error('Could not add those items. Please try again.')
+      throw appError('errors.checklistAddMany')
     }
   }
 
@@ -540,7 +374,7 @@ export const useTripStore = defineStore('trip', () => {
       await api.put(`/trips/${tripId}/checklist/${itemId}`, { title: clean })
     } catch {
       item.title = previous
-      throw new Error('Could not rename that item. Change reverted.')
+      throw appError('errors.checklistRename')
     }
   }
 
@@ -560,7 +394,7 @@ export const useTripStore = defineStore('trip', () => {
       await api.put(`/trips/${tripId}/checklist/${itemId}`, { category: next ?? '' })
     } catch {
       item.category = previous
-      throw new Error('Could not update that tag. Change reverted.')
+      throw appError('errors.checklistTag')
     }
   }
 
@@ -577,7 +411,7 @@ export const useTripStore = defineStore('trip', () => {
       await api.put(`/trips/${tripId}/checklist/${itemId}`, { isDone: item.is_done })
     } catch {
       item.is_done = previous
-      throw new Error('Could not save that change. Item reverted.')
+      throw appError('errors.checklistToggle')
     }
   }
 
@@ -593,7 +427,7 @@ export const useTripStore = defineStore('trip', () => {
       await api.delete(`/trips/${tripId}/checklist/${itemId}`)
     } catch {
       list.splice(idx, 0, removed)
-      throw new Error('Could not delete that item. Please try again.')
+      throw appError('errors.checklistDelete')
     }
   }
 
@@ -608,7 +442,7 @@ export const useTripStore = defineStore('trip', () => {
       })
     } catch {
       if (previous) trip.checklist = previous
-      throw new Error('Could not save the new order. Order reverted.')
+      throw appError('errors.orderNotSaved')
     }
   }
 

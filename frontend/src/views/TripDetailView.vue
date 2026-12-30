@@ -23,7 +23,7 @@
         <div class="flex items-start justify-between">
           <div>
             <h1 class="text-xl font-bold mb-1" style="color: var(--color-text)">{{ trip.name }}</h1>
-            <p class="text-sm" style="color: var(--color-sidebar-text)">{{ trip.dates }}</p>
+            <p class="text-sm" style="color: var(--color-sidebar-text)">{{ tripDates(trip) }}</p>
           </div>
           <div class="flex items-center gap-3">
             <span class="text-xs px-3 py-1 rounded-full capitalize font-medium"
@@ -42,11 +42,11 @@
         <div class="flex gap-6 mt-5">
           <div>
             <p class="text-xs" style="color: var(--color-sidebar-text)">Budget</p>
-            <p class="text-sm font-semibold mt-0.5" style="color: var(--color-primary)">{{ trip.budget || '—' }}</p>
+            <p class="text-sm font-semibold mt-0.5" style="color: var(--color-primary)">{{ trip.raw_budget != null ? formatCost(trip.raw_budget) : '—' }}</p>
           </div>
           <div>
             <p class="text-xs" style="color: var(--color-sidebar-text)">Duration</p>
-            <p class="text-sm font-semibold mt-0.5" style="color: var(--color-text)">{{ trip.duration || '—' }}</p>
+            <p class="text-sm font-semibold mt-0.5" style="color: var(--color-text)">{{ tripDuration(trip) || '—' }}</p>
           </div>
         </div>
         <p v-if="trip.notes" class="mt-4 text-sm leading-relaxed" style="color: var(--color-sidebar-text)">
@@ -141,15 +141,15 @@
             <div class="relative">
               <input
                 type="text"
-                inputmode="numeric"
+                inputmode="decimal"
                 :value="budgetDisplay"
                 placeholder="0"
                 class="w-full rounded-xl px-4 py-2 text-sm outline-none"
                 style="padding-right: 3.2rem"
                 :style="fieldStyle(focusedField === 'raw_budget')"
-                @focus="onBudgetFocus"
+                @focus="focusedField = 'raw_budget'; onBudgetFocus()"
                 @input="onBudgetInput"
-                @blur="onBudgetBlur"
+                @blur="focusedField = null; onBudgetBlur()"
               />
               <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium pointer-events-none"
                     style="color: var(--color-text-muted)">
@@ -165,7 +165,6 @@
               :style="fieldStyle(focusedField === 'currency')"
               @focus="focusedField = 'currency'"
               @blur="focusedField = null"
-              @change="reformatBudget"
             >
               <option value="VND">VND — Vietnamese Dong</option>
               <option value="USD">USD — US Dollar</option>
@@ -221,7 +220,7 @@
           </div>
           <div v-if="trip.raw_budget" class="text-right">
             <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">Budget</p>
-            <p class="text-base font-bold" style="color: var(--color-text)">{{ trip.budget }}</p>
+            <p class="text-base font-bold" style="color: var(--color-text)">{{ formatCost(trip.raw_budget) }}</p>
           </div>
         </div>
 
@@ -238,10 +237,10 @@
 
         <!-- Remaining -->
         <p v-if="trip.raw_budget && !overBudget" class="text-xs mt-2" style="color: var(--color-text-muted)">
-          {{ (trip.raw_budget - totalSpent).toLocaleString() }} {{ trip.currency || 'VND' }} remaining
+          {{ formatCost(trip.raw_budget - totalSpent) }} remaining
         </p>
         <p v-else-if="trip.raw_budget && overBudget" class="text-xs mt-2" style="color: #e05050">
-          {{ (totalSpent - trip.raw_budget).toLocaleString() }} {{ trip.currency || 'VND' }} over budget
+          {{ formatCost(totalSpent - trip.raw_budget) }} over budget
         </p>
       </div>
     </div>
@@ -277,7 +276,7 @@
         </div>
 
         <!-- Error banner -->
-        <p v-if="checklistError" class="text-xs mb-3" style="color: #e05050">{{ checklistError }}</p>
+        <p v-if="checklistError" class="text-xs mb-3" style="color: #e05050">{{ t(checklistError.key, checklistError.params) }}</p>
 
         <!-- Empty state + quick-start templates -->
         <div v-if="!checklist.length" class="py-4 flex flex-col items-center gap-3">
@@ -443,7 +442,7 @@
             class="flex-1 min-w-0 text-sm rounded-md px-2 py-1 outline-none bg-transparent"
             style="color: var(--color-text); border: 1px solid transparent"
             @keydown.enter.prevent="submitNewItem"
-            @focus="checklistError = ''"
+            @focus="checklistError = null"
           />
         </div>
 
@@ -482,7 +481,7 @@
       </div>
 
       <!-- Error banner -->
-      <p v-if="stopOrderError" class="text-xs mb-3" style="color: #e05050">{{ stopOrderError }}</p>
+      <p v-if="stopOrderError" class="text-xs mb-3" style="color: #e05050">{{ t(stopOrderError.key, stopOrderError.params) }}</p>
 
       <!-- Empty: no days -->
       <div
@@ -520,7 +519,7 @@
               class="text-xs font-semibold uppercase tracking-wider"
               style="color: var(--color-text-muted)"
             >
-              Day {{ day.number }}{{ day.label ? ' — ' + day.label : '' }}
+              {{ dayTitle(trip, day.number) }}
             </h3>
           </div>
           <p
@@ -612,7 +611,7 @@
                     <p v-if="stop.time" class="text-xs ml-3 shrink-0" style="color: var(--color-text-muted)">{{ stop.time }}</p>
                   </div>
                   <p v-if="stop.address" class="text-xs mt-0.5" style="color: var(--color-text-muted)">{{ stop.address }}</p>
-                  <p v-if="stop.cost" class="text-xs mt-1 font-medium" style="color: var(--color-primary)">{{ stop.cost }}</p>
+                  <p v-if="stop.raw_cost != null" class="text-xs mt-1 font-medium" style="color: var(--color-primary)">{{ formatMoney(stop.raw_cost, stop.currency) }}</p>
                 </div>
                 <!-- Edit / Delete buttons -->
                 <div class="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -703,10 +702,12 @@
 <script setup>
 import { ref, reactive, computed, nextTick, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import dayjs from 'dayjs'
 import draggable from 'vuedraggable'
 import { useTripStore, CHECKLIST_CATEGORIES } from '@/stores/trip'
 import { useTripCollapse } from '@/composables/useTripCollapse'
+import { useAmountInput } from '@/composables/useAmountInput'
+import { t, formatMoney, toMessage } from '@/i18n'
+import { tripDates, tripDuration, dayTitle } from '@/i18n/tripText'
 import { getStopType } from '@/constants/stopTypes'
 import CollapseToggle from '@/components/CollapseToggle.vue'
 import AddStopDialog from '@/components/AddStopDialog.vue'
@@ -730,7 +731,7 @@ const {
   isDayCollapsed, anyDayExpanded, toggleDay, toggleAllDays, forgetDay,
 } = useTripCollapse(() => props.id, () => trip.value)
 
-const formatCost = (amount) => `${amount.toLocaleString()} ${trip.value?.currency || 'VND'}`
+const formatCost = (amount) => formatMoney(amount, trip.value?.currency)
 const dayCost = (day) => day.stops.reduce((sum, stop) => sum + (stop.raw_cost || 0), 0)
 
 function daySummary(day) {
@@ -757,73 +758,43 @@ const isEditing = ref(false)
 const saving = ref(false)
 const focusedField = ref(null)
 const showDiscardDialog = ref(false)
-const budgetDisplay = ref('')
 
 const form = reactive({
   name: '', start_date: '', end_date: '', status: 'planning',
   raw_budget: null, currency: 'VND', notes: '',
 })
 
-function formatBudget(val, currency) {
-  if (val == null || val === '') return ''
-  const decimals = (currency === 'USD' || currency === 'EUR') ? 2 : 0
-  return new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(val)
-}
-
-function onBudgetFocus() {
-  focusedField.value = 'raw_budget'
-  budgetDisplay.value = form.raw_budget != null ? String(form.raw_budget) : ''
-}
-
-function onBudgetInput(e) {
-  e.target.value = e.target.value.replace(/[^0-9.]/g, '')
-  budgetDisplay.value = e.target.value
-}
-
-function onBudgetBlur() {
-  focusedField.value = null
-  const num = parseFloat(budgetDisplay.value)
-  if (!isNaN(num) && num >= 0) {
-    form.raw_budget = num
-    budgetDisplay.value = formatBudget(num, form.currency)
-  } else {
-    form.raw_budget = null
-    budgetDisplay.value = ''
-  }
-}
-
-function reformatBudget() {
-  if (form.raw_budget != null) {
-    budgetDisplay.value = formatBudget(form.raw_budget, form.currency)
-  }
-}
+const {
+  display: budgetDisplay, onFocus: onBudgetFocus, onInput: onBudgetInput, onBlur: onBudgetBlur, reset: resetBudget,
+} = useAmountInput({
+  get: () => form.raw_budget,
+  set: (value) => { form.raw_budget = value },
+  currency: () => form.currency,
+})
 
 function startEdit() {
-  const t = trip.value
-  form.name       = t.name       || ''
-  form.start_date = t.start_date || ''
-  form.end_date   = t.end_date   || ''
-  form.status     = t.status     || 'planning'
-  form.raw_budget = t.raw_budget != null ? t.raw_budget : null
-  form.currency   = t.currency   || 'VND'
-  form.notes      = t.notes      || ''
-  budgetDisplay.value = formatBudget(form.raw_budget, form.currency)
+  const current = trip.value
+  form.name       = current.name       || ''
+  form.start_date = current.start_date || ''
+  form.end_date   = current.end_date   || ''
+  form.status     = current.status     || 'planning'
+  form.raw_budget = current.raw_budget != null ? current.raw_budget : null
+  form.currency   = current.currency   || 'VND'
+  form.notes      = current.notes      || ''
+  resetBudget()
   isEditing.value = true
 }
 
 function hasChanges() {
-  const t = trip.value
+  const current = trip.value
   return (
-    form.name       !== (t.name       || '') ||
-    form.start_date !== (t.start_date || '') ||
-    form.end_date   !== (t.end_date   || '') ||
-    form.status     !== (t.status     || 'planning') ||
-    String(form.raw_budget) !== String(t.raw_budget ?? '') ||
-    form.currency   !== (t.currency   || 'VND') ||
-    form.notes      !== (t.notes      || '')
+    form.name       !== (current.name       || '') ||
+    form.start_date !== (current.start_date || '') ||
+    form.end_date   !== (current.end_date   || '') ||
+    form.status     !== (current.status     || 'planning') ||
+    String(form.raw_budget) !== String(current.raw_budget ?? '') ||
+    form.currency   !== (current.currency   || 'VND') ||
+    form.notes      !== (current.notes      || '')
   )
 }
 
@@ -850,7 +821,7 @@ async function saveEdit() {
       start_date: form.start_date || null,
       end_date:   form.end_date   || null,
       status:     form.status,
-      raw_budget: form.raw_budget !== '' ? Number(form.raw_budget) : null,
+      raw_budget: form.raw_budget,
       currency:   form.currency,
       notes:      form.notes.trim() || null,
     })
@@ -892,7 +863,7 @@ function openAddStop(dayNumber) {
 }
 
 // ── Reorder stops (drag, including cross-day) ───────────────────────────────────
-const stopOrderError = ref('')
+const stopOrderError = ref(null) // { key, params }
 const stopOrderBeforeDrag = ref(null)
 const draggingStop = ref(false)
 
@@ -926,13 +897,13 @@ function onCollapsedDayDrop(day, evt) {
 }
 
 async function persistStopOrder(day) {
-  stopOrderError.value = ''
+  stopOrderError.value = null
   try {
     await tripStore.persistStopOrder(
       props.id, day.number, day.stops.map(s => s.id), stopOrderBeforeDrag.value,
     )
   } catch (e) {
-    stopOrderError.value = e?.message || 'Something went wrong. Please try again.'
+    stopOrderError.value = toMessage(e)
   } finally {
     stopOrderBeforeDrag.value = null
   }
@@ -994,7 +965,7 @@ const preparedPct = computed(() =>
   checklist.value.length ? Math.round((preparedDone.value / checklist.value.length) * 100) : 0
 )
 
-const checklistError = ref('')
+const checklistError = ref(null) // { key, params }
 const newItemTitle = ref('')
 const addInputEl = ref(null)
 const seedingCategory = ref(null)
@@ -1006,7 +977,7 @@ const categoryMenuFor = ref(null)
 const orderBeforeDrag = ref(null)
 
 function reportChecklistError(e) {
-  checklistError.value = e?.message || 'Something went wrong. Please try again.'
+  checklistError.value = toMessage(e)
   // The message is in the collapsible body: a late failure must not go unseen.
   if (checklistCollapsed.value) toggleChecklist()
 }
@@ -1014,9 +985,9 @@ function reportChecklistError(e) {
 async function submitNewItem() {
   const title = newItemTitle.value.trim()
   if (!title) return                       // whitespace-only → no request
-  checklistError.value = ''
+  checklistError.value = null
   if (title.length > 255) {
-    checklistError.value = 'Keep it under 255 characters.'
+    checklistError.value = { key: 'errors.tooLong', params: { max: 255 } }
     return
   }
   newItemTitle.value = ''
@@ -1033,7 +1004,7 @@ async function submitNewItem() {
 }
 
 async function seedTemplate(category) {
-  checklistError.value = ''
+  checklistError.value = null
   seedingCategory.value = category
   try {
     await tripStore.seedChecklistTemplate(props.id, category)
@@ -1045,7 +1016,7 @@ async function seedTemplate(category) {
 }
 
 async function toggleItem(item) {
-  checklistError.value = ''
+  checklistError.value = null
   try {
     await tripStore.toggleChecklistItem(props.id, item.id)
   } catch (e) {
@@ -1054,7 +1025,7 @@ async function toggleItem(item) {
 }
 
 async function deleteItem(item) {
-  checklistError.value = ''
+  checklistError.value = null
   try {
     await tripStore.removeChecklistItem(props.id, item.id)
   } catch (e) {
@@ -1063,7 +1034,7 @@ async function deleteItem(item) {
 }
 
 async function startItemEdit(item) {
-  checklistError.value = ''
+  checklistError.value = null
   editingItemId.value = item.id
   editingTitle.value = item.title
   await nextTick()
@@ -1094,7 +1065,7 @@ function openCategoryMenu(itemId) {
 
 async function setCategory(item, category) {
   categoryMenuFor.value = null
-  checklistError.value = ''
+  checklistError.value = null
   try {
     await tripStore.updateChecklistCategory(props.id, item.id, category)
   } catch (e) {
@@ -1107,7 +1078,7 @@ function captureChecklistOrder() {
 }
 
 async function persistChecklistOrder() {
-  checklistError.value = ''
+  checklistError.value = null
   try {
     await tripStore.persistChecklistOrder(props.id, checklist.value, orderBeforeDrag.value)
   } catch (e) {

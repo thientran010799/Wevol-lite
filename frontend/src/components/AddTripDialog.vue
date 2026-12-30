@@ -77,15 +77,15 @@
             <div class="relative">
               <input
                 type="text"
-                inputmode="numeric"
+                inputmode="decimal"
                 :value="budgetDisplay"
                 placeholder="0"
                 class="w-full rounded-xl px-4 py-2 text-sm outline-none"
                 style="padding-right: 3.2rem"
                 :style="fieldStyle(focusedField === 'budget')"
-                @focus="onBudgetFocus"
+                @focus="focusedField = 'budget'; onBudgetFocus()"
                 @input="onBudgetInput"
-                @blur="onBudgetBlur"
+                @blur="focusedField = null; onBudgetBlur()"
               />
               <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium pointer-events-none"
                     style="color: var(--color-text-muted)">
@@ -101,7 +101,6 @@
               :style="fieldStyle(focusedField === 'currency')"
               @focus="focusedField = 'currency'"
               @blur="focusedField = null"
-              @change="reformatBudget"
             >
               <option value="VND">VND — Vietnamese Dong</option>
               <option value="USD">USD — US Dollar</option>
@@ -152,6 +151,7 @@
 import { ref, reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTripStore } from '@/stores/trip'
+import { useAmountInput } from '@/composables/useAmountInput'
 import dayjs from 'dayjs'
 
 const props = defineProps({ modelValue: Boolean })
@@ -179,52 +179,22 @@ const form = reactive(defaultForm())
 const errors = reactive({ name: '' })
 const saving = ref(false)
 const focusedField = ref(null)
-const budgetDisplay = ref('')
 
 const fieldStyle = (focused) =>
   `background: var(--color-bg); border: 1px solid ${focused ? 'var(--color-primary)' : 'var(--color-border)'}; color: var(--color-text)`
 
-function formatBudget(val, currency) {
-  if (val == null || val === '') return ''
-  const decimals = (currency === 'USD' || currency === 'EUR') ? 2 : 0
-  return new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(val)
-}
-
-function onBudgetFocus() {
-  focusedField.value = 'budget'
-  budgetDisplay.value = form.budget != null ? String(form.budget) : ''
-}
-
-function onBudgetInput(e) {
-  e.target.value = e.target.value.replace(/[^0-9.]/g, '')
-  budgetDisplay.value = e.target.value
-}
-
-function onBudgetBlur() {
-  focusedField.value = null
-  const num = parseFloat(budgetDisplay.value)
-  if (!isNaN(num) && num >= 0) {
-    form.budget = num
-    budgetDisplay.value = formatBudget(num, form.currency)
-  } else {
-    form.budget = null
-    budgetDisplay.value = ''
-  }
-}
-
-function reformatBudget() {
-  if (form.budget != null) {
-    budgetDisplay.value = formatBudget(form.budget, form.currency)
-  }
-}
+const {
+  display: budgetDisplay, onFocus: onBudgetFocus, onInput: onBudgetInput, onBlur: onBudgetBlur, reset: resetBudget,
+} = useAmountInput({
+  get: () => form.budget,
+  set: (value) => { form.budget = value },
+  currency: () => form.currency,
+})
 
 watch(() => props.modelValue, (val) => {
   if (val) {
     Object.assign(form, defaultForm())
-    budgetDisplay.value = ''
+    resetBudget()
     errors.name = ''
     focusedField.value = null
   }

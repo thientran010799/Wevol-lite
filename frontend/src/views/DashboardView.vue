@@ -130,7 +130,7 @@
             {{ upcomingTrips[0].name }}
           </p>
           <p class="text-sm mt-0.5" style="color: var(--foreground); opacity: 0.75">
-            {{ upcomingTrips[0].dates }}
+            {{ tripDates(upcomingTrips[0]) }}
             <span v-if="daysUntil(upcomingTrips[0]) !== null">
               · {{ daysUntil(upcomingTrips[0]) }} days away
             </span>
@@ -159,6 +159,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useMemoryStore } from '@/stores/memory'
 import { useTripStore } from '@/stores/trip'
 import { useGalleryStore } from '@/stores/gallery'
+import { tripDates } from '@/i18n/tripText'
 import EmptyState from '@/components/EmptyState.vue'
 import { isFeatureEnabled } from '@/constants/features'
 

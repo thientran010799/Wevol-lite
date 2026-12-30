@@ -44,7 +44,7 @@
         <div>
           <p class="text-xs uppercase tracking-widest mb-1" style="color: var(--muted-foreground)">Next trip</p>
           <p class="text-lg font-bold" style="color: var(--foreground)">{{ upcoming.name }}</p>
-          <p class="text-xs mt-1" style="color: var(--muted-foreground)">{{ upcoming.dates }}</p>
+          <p class="text-xs mt-1" style="color: var(--muted-foreground)">{{ tripDates(upcoming) }}</p>
         </div>
         <router-link
           :to="`/trips/${upcoming.id}`"
@@ -74,7 +74,7 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <h3 class="text-base font-semibold truncate" style="color: var(--foreground)">{{ trip.name }}</h3>
-              <p class="text-xs mt-0.5" style="color: var(--muted-foreground)">{{ trip.dates }}</p>
+              <p class="text-xs mt-0.5" style="color: var(--muted-foreground)">{{ tripDates(trip) }}</p>
             </div>
             <span
               class="text-xs px-2.5 py-0.5 rounded-full capitalize font-medium shrink-0"
@@ -88,8 +88,8 @@
             class="h-32 rounded-xl mt-3 flex items-end p-3"
             :style="`background: ${statusColor[trip.status]}33`"
           >
-            <p v-if="trip.budget" class="text-xs font-medium" style="color: var(--pastel-pink-dark)">
-              {{ trip.budget }}
+            <p v-if="trip.raw_budget != null" class="text-xs font-medium" style="color: var(--pastel-pink-dark)">
+              {{ formatMoney(trip.raw_budget, trip.currency) }}
             </p>
           </div>
           <!-- Preparation progress — omitted entirely when the trip has no checklist -->
@@ -119,6 +119,8 @@ import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { MapPin } from '@lucide/vue'
 import { useTripStore } from '@/stores/trip'
+import { formatMoney } from '@/i18n'
+import { tripDates } from '@/i18n/tripText'
 import SearchBar from '@/components/SearchBar.vue'
 import AddTripDialog from '@/components/AddTripDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
