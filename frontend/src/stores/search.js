@@ -7,7 +7,7 @@ export const useSearchStore = defineStore('search', () => {
   const results = ref([])
   const count = ref(0)
   const loading = ref(false)
-  const error = ref(null)
+  const error = ref(null) // i18n key, translated where it is shown
 
   async function search(q, type = SEARCH_TYPE) {
     if (!q || q.trim().length < 2) { results.value = []; count.value = 0; return }
@@ -18,7 +18,7 @@ export const useSearchStore = defineStore('search', () => {
       results.value = data.results
       count.value = data.count ?? 0
     } catch {
-      error.value = 'Search failed'
+      error.value = 'search.failed'
       results.value = []
       count.value = 0
     } finally {

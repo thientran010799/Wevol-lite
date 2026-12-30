@@ -40,7 +40,7 @@
           :key="item.to"
           class="w-10 h-10 rounded-xl flex items-center justify-center relative transition-all hover:bg-[rgba(168,213,226,0.15)]"
           :style="isActive(item) ? activeNavStyle : inactiveNavStyle"
-          :title="item.label"
+          :title="t(item.labelKey)"
           @click="router.push(item.to)"
         >
           <component :is="item.icon" class="w-5 h-5" />
@@ -131,7 +131,7 @@
           v-for="item in visibleNavItems"
           :key="item.to"
           class="min-w-12 min-h-12 flex flex-col items-center justify-center gap-0.5 rounded-xl px-2 transition-all"
-          :aria-label="item.label"
+          :aria-label="t(item.labelKey)"
           @click="router.push(item.to)"
         >
           <component
@@ -140,12 +140,12 @@
             :style="isActive(item) ? 'color: var(--pastel-blue-dark)' : 'color: var(--muted-foreground)'"
           />
           <span
-            class="text-xs"
+            class="text-xs whitespace-nowrap"
             :style="isActive(item)
               ? 'color: var(--pastel-blue-dark); font-weight: 700'
               : 'color: var(--muted-foreground); font-weight: 400'"
           >
-            {{ item.label }}
+            {{ t(item.labelKey) }}
           </span>
         </button>
       </div>
@@ -160,36 +160,37 @@ import { useRoute, useRouter } from 'vue-router'
 import { Home, LayoutDashboard, Heart, Camera, MapPin, Calendar } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
 import { isFeatureEnabled } from '@/constants/features'
+import { t } from '@/i18n'
 
 const route  = useRoute()
 const router = useRouter()
 const auth   = useAuthStore()
 
 const navItems = [
-  { label: 'Dashboard', to: '/dashboard',          icon: Home,     mobileIcon: LayoutDashboard, prefix: '/dashboard' },
-  { label: 'Memories',  to: '/memories',            icon: Heart,    mobileIcon: Heart,           prefix: '/memories', feature: 'memories' },
-  { label: 'Gallery',   to: '/gallery',             icon: Camera,   mobileIcon: Camera,          prefix: '/gallery',  feature: 'gallery' },
-  { label: 'Trips',     to: '/trips',               icon: MapPin,   mobileIcon: MapPin,          prefix: '/trips' },
-  { label: 'Timeline',  to: '/dashboard/timeline',  icon: Calendar, mobileIcon: Calendar,        prefix: '/dashboard/timeline' },
+  { labelKey: 'nav.dashboard', to: '/dashboard',          icon: Home,     mobileIcon: LayoutDashboard, prefix: '/dashboard' },
+  { labelKey: 'nav.memories',  to: '/memories',            icon: Heart,    mobileIcon: Heart,           prefix: '/memories', feature: 'memories' },
+  { labelKey: 'nav.gallery',   to: '/gallery',             icon: Camera,   mobileIcon: Camera,          prefix: '/gallery',  feature: 'gallery' },
+  { labelKey: 'nav.trips',     to: '/trips',               icon: MapPin,   mobileIcon: MapPin,          prefix: '/trips' },
+  { labelKey: 'nav.timeline',  to: '/dashboard/timeline',  icon: Calendar, mobileIcon: Calendar,        prefix: '/dashboard/timeline' },
 ]
 
 const visibleNavItems = navItems.filter(i => !i.feature || isFeatureEnabled(i.feature))
 
-const pageTitleMap = {
-  '/dashboard':           'Dashboard',
-  '/dashboard/timeline':  'Timeline',
-  '/memories':            'Memories',
-  '/gallery':             'Gallery',
-  '/trips':               'Trips',
-  '/profile':             'Profile',
+const pageTitleKeys = {
+  '/dashboard':           'nav.dashboard',
+  '/dashboard/timeline':  'nav.timeline',
+  '/memories':            'nav.memories',
+  '/gallery':             'nav.gallery',
+  '/trips':               'nav.trips',
+  '/profile':             'nav.profile',
 }
 
 const pageTitle = computed(() => {
-  const exact = pageTitleMap[route.path]
-  if (exact) return exact
-  if (route.path.startsWith('/memories/'))  return 'Memory'
-  if (route.path.startsWith('/gallery/'))   return 'Album'
-  if (route.path.startsWith('/trips/'))     return 'Trip'
+  const exact = pageTitleKeys[route.path]
+  if (exact) return t(exact)
+  if (route.path.startsWith('/memories/'))  return t('nav.memory')
+  if (route.path.startsWith('/gallery/'))   return t('nav.album')
+  if (route.path.startsWith('/trips/'))     return t('nav.trip')
   return ''
 })
 

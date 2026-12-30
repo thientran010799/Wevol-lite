@@ -6,7 +6,7 @@
     style="color: var(--color-text-muted)"
     :aria-expanded="expanded"
     :aria-controls="controls"
-    :aria-label="`${expanded ? 'Collapse' : 'Expand'} ${label}`"
+    :aria-label="t(expanded ? 'common.collapse' : 'common.expand', { label })"
   >
     <svg
       xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
@@ -21,9 +21,11 @@
 </template>
 
 <script setup>
+import { t } from '@/i18n'
+
 defineProps({
   expanded: { type: Boolean, required: true },
   controls: { type: String, required: true },   // id of the element being toggled
-  label:    { type: String, required: true },
+  label:    { type: String, required: true },   // already translated
 })
 </script>
