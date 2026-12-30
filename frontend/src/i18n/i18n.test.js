@@ -4,7 +4,10 @@ import { pickLocale, locale, setLocale } from './locale.js'
 import { createTranslator } from './translate.js'
 import { formatNumber, formatMoney, formatDate, formatDayMonth, formatDateRange } from './format.js'
 import { sanitizeAmount, groupAmount, parseAmount, amountToText, formatAmountInput } from './amount.js'
-import { appError, toMessage } from './index.js'
+import { appError, toMessage, t } from './index.js'
+import { tripDates, tripDuration, dayDate, dayTitle, statusLabel, categoryLabel } from './tripText.js'
+import en from './messages/en.js'
+import vi from './messages/vi.js'
 
 test('pickLocale: a valid stored value wins, otherwise the browser language', () => {
   assert.equal(pickLocale('en', 'vi-VN'), 'en')
@@ -132,4 +135,54 @@ test('errors carry a key, unknown errors become the generic message', () => {
   assert.deepEqual(toMessage(appError('errors.tooLong', { max: 255 })), { key: 'errors.tooLong', params: { max: 255 } })
   assert.deepEqual(toMessage(new Error('raw backend text')), { key: 'errors.generic', params: {} })
   assert.deepEqual(toMessage(undefined), { key: 'errors.generic', params: {} })
+})
+
+// ['area.name', text] for every string, including list items and plural forms.
+function flatten(node, prefix = '') {
+  return Object.entries(node).flatMap(([key, value]) =>
+    typeof value === 'string' ? [[prefix + key, value]] : flatten(value, `${prefix}${key}.`))
+}
+
+// A Vietnamese plural is one string; compare it with the English `other` form.
+const comparable = (messages) => flatten(messages)
+  .filter(([key]) => !key.endsWith('.one'))
+  .map(([key, text]) => [/\{count\}/.test(text) ? key.replace(/\.other$/, '') : key, text])
+
+const placeholders = (text) => (text.match(/\{\w+\}/g) || []).sort()
+
+test('dictionaries: same keys in the same order, nothing empty, same placeholders', () => {
+  const english = comparable(en)
+  const vietnamese = new Map(comparable(vi))
+  assert.deepEqual([...vietnamese.keys()], english.map(([key]) => key))
+  for (const [key, text] of [...flatten(en), ...flatten(vi)]) assert.ok(text.trim(), `${key} is empty`)
+  for (const [key, text] of english) {
+    if (key === 'profile.saveFailed') continue // must never show backend text in Vietnamese
+    assert.deepEqual(placeholders(vietnamese.get(key)), placeholders(text), key)
+  }
+  assert.deepEqual(placeholders(vi.profile.saveFailed), [])
+})
+
+test('trip texts follow the language', () => {
+  const trip = { start_date: '2026-04-05', end_date: '2026-04-06' }
+  setLocale('en')
+  assert.equal(tripDates(trip), 'Apr 5–6, 2026')
+  assert.equal(tripDuration(trip), '2 days')
+  assert.equal(tripDuration({ ...trip, end_date: '2026-04-05' }), '1 day')
+  assert.equal(tripDuration({ start_date: '2026-04-05', end_date: null }), '')
+  assert.equal(dayDate(trip, 1), 'Apr 5')
+  assert.equal(dayTitle(trip, 1), 'Day 1 — Apr 5')
+  assert.equal(dayTitle({ start_date: null }, 2), 'Day 2')
+  assert.equal(t('trip.stops', { count: 1 }), '1 stop')
+  assert.equal(t('trip.stops', { count: 0 }), '0 stops')
+  assert.equal(statusLabel('planning'), 'Planning')
+
+  setLocale('vi')
+  assert.equal(tripDates(trip), '05/04 – 06/04/2026')
+  assert.equal(tripDuration(trip), '2 ngày')
+  assert.equal(dayTitle(trip, 1), 'Ngày 1 — 05/04')
+  assert.equal(statusLabel('planning'), 'Dự định')
+  assert.equal(statusLabel('archived'), 'archived')
+  assert.equal(categoryLabel('booking'), 'Đặt chỗ')
+  assert.equal(categoryLabel('misc'), 'misc')
+  setLocale('en')
 })
