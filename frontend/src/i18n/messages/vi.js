@@ -33,7 +33,7 @@ export default {
   dashboard: {
     title: 'Tổng quan',
     subtitle: 'Chào mừng trở lại với những khoảnh khắc của hai bạn',
-    day: 'Ngày {n}',
+    day: 'Ngày thứ {n}',
     memories: 'Kỷ niệm',
     photos: 'Ảnh',
     adventures: 'Chuyến đi',
@@ -123,7 +123,7 @@ export default {
     edit: 'Sửa',
     editing: 'Sửa chuyến đi',
     budget: 'Ngân sách',
-    duration: 'Thời gian',
+    duration: 'Số ngày',
     days: '{count} ngày',
     stops: '{count} điểm dừng',
     overBudget: 'Vượt ngân sách',
