@@ -10,27 +10,27 @@
         class="w-full max-w-lg rounded-2xl p-8 shadow-xl"
         style="background: var(--color-surface); border: 1px solid var(--color-border)"
       >
-        <h2 class="text-lg font-bold mb-6" style="color: var(--color-text)">Plan a trip</h2>
+        <h2 class="text-lg font-bold mb-6" style="color: var(--color-text)">{{ t('tripForm.title') }}</h2>
 
         <!-- Name -->
         <div class="mb-4">
-          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Trip name *</label>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.name') }}</label>
           <input
             v-model="form.name"
             type="text"
-            placeholder="Where are you going?"
+            :placeholder="t('tripForm.namePlaceholder')"
             class="w-full rounded-lg px-3 py-2 text-sm outline-none"
             :style="fieldStyle(focusedField === 'name')"
             @focus="focusedField = 'name'"
             @blur="focusedField = null"
           />
-          <p v-if="errors.name" class="text-xs mt-1" style="color: #e07070">{{ errors.name }}</p>
+          <p v-if="errors.name" class="text-xs mt-1" style="color: #e07070">{{ t(errors.name) }}</p>
         </div>
 
         <!-- Start date + End date -->
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Start date</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.startDate') }}</label>
             <input
               v-model="form.start_date"
               type="date"
@@ -41,7 +41,7 @@
             />
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">End date</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.endDate') }}</label>
             <input
               v-model="form.end_date"
               type="date"
@@ -55,7 +55,7 @@
 
         <!-- Status -->
         <div class="mb-4">
-          <label class="block text-xs font-medium mb-2" style="color: var(--color-text-muted)">Status</label>
+          <label class="block text-xs font-medium mb-2" style="color: var(--color-text-muted)">{{ t('tripForm.status') }}</label>
           <div class="grid grid-cols-4 gap-2">
             <button
               v-for="(emoji, status) in statusEmoji"
@@ -65,7 +65,7 @@
               @click="form.status = status"
             >
               <span class="text-xl">{{ emoji }}</span>
-              <span class="capitalize">{{ status }}</span>
+              <span>{{ statusLabel(status) }}</span>
             </button>
           </div>
         </div>
@@ -73,7 +73,7 @@
         <!-- Budget + Currency -->
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Budget</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.budget') }}</label>
             <div class="relative">
               <input
                 type="text"
@@ -94,7 +94,7 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Currency</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.currency') }}</label>
             <select
               v-model="form.currency"
               class="w-full rounded-xl px-4 py-2 text-sm outline-none"
@@ -102,21 +102,18 @@
               @focus="focusedField = 'currency'"
               @blur="focusedField = null"
             >
-              <option value="VND">VND — Vietnamese Dong</option>
-              <option value="USD">USD — US Dollar</option>
-              <option value="EUR">EUR — Euro</option>
-              <option value="THB">THB — Thai Baht</option>
+              <option v-for="code in CURRENCIES" :key="code" :value="code">{{ t('currency.' + code) }}</option>
             </select>
           </div>
         </div>
 
         <!-- Notes -->
         <div class="mb-6">
-          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Notes</label>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.notes') }}</label>
           <textarea
             v-model="form.notes"
             rows="3"
-            placeholder="Any plans or ideas for this trip…"
+            :placeholder="t('tripForm.notesPlaceholder')"
             class="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
             :style="fieldStyle(focusedField === 'notes')"
             @focus="focusedField = 'notes'"
@@ -131,7 +128,7 @@
             style="color: var(--color-text-muted); background: var(--color-bg); border: 1px solid var(--color-border)"
             @click="cancel"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </button>
           <button
             class="px-5 py-2 rounded-lg text-sm font-medium text-white transition"
@@ -139,7 +136,7 @@
             :disabled="saving"
             @click="save"
           >
-            {{ saving ? 'Saving…' : 'Save trip' }}
+            {{ t(saving ? 'common.saving' : 'tripForm.save') }}
           </button>
         </div>
       </div>
@@ -152,6 +149,8 @@ import { ref, reactive, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTripStore } from '@/stores/trip'
 import { useAmountInput } from '@/composables/useAmountInput'
+import { t } from '@/i18n'
+import { statusLabel } from '@/i18n/tripText'
 import dayjs from 'dayjs'
 
 const props = defineProps({ modelValue: Boolean })
@@ -160,6 +159,7 @@ const emit = defineEmits(['update:modelValue'])
 const router = useRouter()
 const tripStore = useTripStore()
 
+const CURRENCIES = ['VND', 'USD', 'EUR', 'THB']
 const statusEmoji = { planning: '📋', confirmed: '✅', ongoing: '🚀', done: '🏁' }
 
 const statusActiveStyle = 'background: rgba(201,169,110,0.2); border: 1.5px solid var(--color-primary); color: var(--color-primary)'
@@ -176,7 +176,7 @@ const defaultForm = () => ({
 })
 
 const form = reactive(defaultForm())
-const errors = reactive({ name: '' })
+const errors = reactive({ name: '' }) // i18n key or ''
 const saving = ref(false)
 const focusedField = ref(null)
 
@@ -205,7 +205,7 @@ function cancel() {
 }
 
 async function save() {
-  errors.name = form.name.trim() ? '' : 'Trip name is required'
+  errors.name = form.name.trim() ? '' : 'tripForm.nameRequired'
   if (errors.name) return
 
   saving.value = true

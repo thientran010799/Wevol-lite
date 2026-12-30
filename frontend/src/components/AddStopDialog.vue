@@ -11,12 +11,12 @@
         style="background: var(--color-surface); border: 1px solid var(--color-border)"
       >
         <h2 class="text-lg font-bold mb-6" style="color: var(--color-text)">
-          {{ isEditMode ? 'Edit stop' : 'Add stop' }}
+          {{ t(isEditMode ? 'stop.editTitle' : 'stop.addTitle') }}
         </h2>
 
         <!-- Type selector -->
         <div class="mb-4">
-          <label class="block text-xs font-medium mb-2" style="color: var(--color-text-muted)">Type</label>
+          <label class="block text-xs font-medium mb-2" style="color: var(--color-text-muted)">{{ t('stop.type') }}</label>
           <div class="grid grid-cols-5 gap-1.5">
             <button
               v-for="type in STOP_TYPES"
@@ -27,14 +27,15 @@
               @click="form.type = type.value"
             >
               <span class="text-lg leading-none">{{ type.icon }}</span>
-              <span class="w-full truncate text-center">{{ t('stopType.' + type.value) }}</span>
+              <!-- Vietnamese labels wrap instead of being cut off on narrow screens -->
+              <span class="w-full text-center" :class="locale === 'vi' ? 'line-clamp-2 leading-tight' : 'truncate'">{{ t('stopType.' + type.value) }}</span>
             </button>
           </div>
         </div>
 
         <!-- Day (edit mode only — move a stop to another day) -->
         <div v-if="isEditMode && dayOptions.length" class="mb-4">
-          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Day</label>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('stop.day') }}</label>
           <select
             v-model.number="form.day_number"
             class="w-full rounded-lg px-3 py-2 text-sm outline-none"
@@ -48,23 +49,23 @@
 
         <!-- Place name -->
         <div class="mb-4">
-          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Place / Activity *</label>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('stop.place') }}</label>
           <input
             v-model="form.place_name"
             type="text"
-            placeholder="e.g. Hotel, Restaurant, Attraction…"
+            :placeholder="t('stop.placePlaceholder')"
             class="w-full rounded-lg px-3 py-2 text-sm outline-none"
             :style="fieldStyle(focusedField === 'place_name')"
             @focus="focusedField = 'place_name'"
             @blur="focusedField = null"
           />
-          <p v-if="errors.place_name" class="text-xs mt-1" style="color: #e07070">{{ errors.place_name }}</p>
+          <p v-if="errors.place_name" class="text-xs mt-1" style="color: #e07070">{{ t(errors.place_name) }}</p>
         </div>
 
         <!-- Time + Cost -->
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Time</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('stop.time') }}</label>
             <input
               v-model="form.time"
               type="time"
@@ -75,7 +76,7 @@
             />
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Cost</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('stop.cost') }}</label>
             <input
               :value="costDisplay"
               type="text"
@@ -92,11 +93,11 @@
 
         <!-- Address -->
         <div class="mb-6">
-          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Address</label>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('stop.address') }}</label>
           <input
             v-model="form.address"
             type="text"
-            placeholder="Optional"
+            :placeholder="t('common.optional')"
             class="w-full rounded-lg px-3 py-2 text-sm outline-none"
             :style="fieldStyle(focusedField === 'address')"
             @focus="focusedField = 'address'"
@@ -111,7 +112,7 @@
             style="color: var(--color-text-muted); background: var(--color-bg); border: 1px solid var(--color-border)"
             @click="cancel"
           >
-            Cancel
+            {{ t('common.cancel') }}
           </button>
           <button
             class="px-5 py-2 rounded-lg text-sm font-medium text-white transition"
@@ -119,7 +120,7 @@
             :disabled="saving"
             @click="save"
           >
-            {{ saving ? 'Saving…' : isEditMode ? 'Save changes' : 'Add stop' }}
+            {{ t(saving ? 'common.saving' : isEditMode ? 'common.saveChanges' : 'stop.add') }}
           </button>
         </div>
       </div>
@@ -131,7 +132,7 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { useTripStore } from '@/stores/trip'
 import { useAmountInput } from '@/composables/useAmountInput'
-import { t } from '@/i18n'
+import { t, locale } from '@/i18n'
 import { dayTitle } from '@/i18n/tripText'
 import { STOP_TYPES, DEFAULT_STOP_TYPE, getStopType } from '@/constants/stopTypes'
 
@@ -173,7 +174,7 @@ const defaultForm = () => ({
 })
 
 const form = reactive(defaultForm())
-const errors = reactive({ place_name: '' })
+const errors = reactive({ place_name: '' }) // i18n key or ''
 const saving = ref(false)
 const focusedField = ref(null)
 
@@ -210,7 +211,7 @@ function cancel() {
 }
 
 async function save() {
-  errors.place_name = form.place_name.trim() ? '' : 'Place name is required'
+  errors.place_name = form.place_name.trim() ? '' : 'stop.placeRequired'
   if (errors.place_name) return
 
   const payload = {

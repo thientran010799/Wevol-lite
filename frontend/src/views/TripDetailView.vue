@@ -7,7 +7,7 @@
       style="color: var(--color-text-muted)"
       @click="handleBack"
     >
-      ← Back to Trips
+      {{ t('trip.back') }}
     </button>
 
     <!-- Header card -->
@@ -26,26 +26,26 @@
             <p class="text-sm" style="color: var(--color-sidebar-text)">{{ tripDates(trip) }}</p>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs px-3 py-1 rounded-full capitalize font-medium"
+            <span class="text-xs px-3 py-1 rounded-full font-medium"
                   :style="statusBadgeStyle[trip.status]">
-              {{ trip.status }}
+              {{ statusLabel(trip.status) }}
             </span>
             <button
               class="px-4 py-1.5 rounded-lg text-sm font-medium transition"
               style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-muted)"
               @click="startEdit"
             >
-              Edit
+              {{ t('trip.edit') }}
             </button>
           </div>
         </div>
         <div class="flex gap-6 mt-5">
           <div>
-            <p class="text-xs" style="color: var(--color-sidebar-text)">Budget</p>
+            <p class="text-xs" style="color: var(--color-sidebar-text)">{{ t('trip.budget') }}</p>
             <p class="text-sm font-semibold mt-0.5" style="color: var(--color-primary)">{{ trip.raw_budget != null ? formatCost(trip.raw_budget) : '—' }}</p>
           </div>
           <div>
-            <p class="text-xs" style="color: var(--color-sidebar-text)">Duration</p>
+            <p class="text-xs" style="color: var(--color-sidebar-text)">{{ t('trip.duration') }}</p>
             <p class="text-sm font-semibold mt-0.5" style="color: var(--color-text)">{{ tripDuration(trip) || '—' }}</p>
           </div>
         </div>
@@ -57,44 +57,45 @@
       <!-- Edit mode -->
       <template v-else>
         <div class="flex items-center justify-between mb-6">
-          <p class="text-sm font-semibold" style="color: var(--color-text-muted)">Editing trip</p>
+          <p class="text-sm font-semibold" style="color: var(--color-text-muted)">{{ t('trip.editing') }}</p>
           <div class="flex gap-2">
             <button
-              class="px-4 py-1.5 rounded-lg text-sm font-medium transition"
+              class="px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition"
               style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-muted)"
               @click="cancelEdit"
             >
-              Cancel
+              {{ t('common.cancel') }}
             </button>
             <button
-              class="px-4 py-1.5 rounded-lg text-sm font-medium text-white transition"
+              class="px-4 py-1.5 rounded-lg text-sm font-medium text-white whitespace-nowrap transition"
               :style="saving ? 'background: var(--color-primary-dark); opacity:0.7' : 'background: var(--color-primary)'"
               :disabled="saving"
               @click="saveEdit"
             >
-              {{ saving ? 'Saving…' : 'Save' }}
+              {{ t(saving ? 'common.saving' : 'common.save') }}
             </button>
           </div>
         </div>
 
         <!-- Name -->
         <div class="mb-4">
-          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Trip name *</label>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.name') }}</label>
           <input
             v-model="form.name"
             type="text"
-            placeholder="Where are you going?"
+            :placeholder="t('tripForm.namePlaceholder')"
             class="w-full rounded-lg px-3 py-2 text-sm outline-none"
             :style="fieldStyle(focusedField === 'name')"
             @focus="focusedField = 'name'"
             @blur="focusedField = null"
           />
+          <p v-if="nameError" class="text-xs mt-1" style="color: #e07070">{{ t(nameError) }}</p>
         </div>
 
         <!-- Dates -->
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Start date</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.startDate') }}</label>
             <input
               v-model="form.start_date"
               type="date"
@@ -105,7 +106,7 @@
             />
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">End date</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.endDate') }}</label>
             <input
               v-model="form.end_date"
               type="date"
@@ -119,7 +120,7 @@
 
         <!-- Status -->
         <div class="mb-4">
-          <label class="block text-xs font-medium mb-2" style="color: var(--color-text-muted)">Status</label>
+          <label class="block text-xs font-medium mb-2" style="color: var(--color-text-muted)">{{ t('tripForm.status') }}</label>
           <div class="grid grid-cols-4 gap-2">
             <button
               v-for="(emoji, status) in statusEmoji"
@@ -129,7 +130,7 @@
               @click="form.status = status"
             >
               <span class="text-xl">{{ emoji }}</span>
-              <span class="capitalize">{{ status }}</span>
+              <span>{{ statusLabel(status) }}</span>
             </button>
           </div>
         </div>
@@ -137,7 +138,7 @@
         <!-- Budget + Currency -->
         <div class="grid grid-cols-2 gap-4 mb-4">
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Budget</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.budget') }}</label>
             <div class="relative">
               <input
                 type="text"
@@ -158,7 +159,7 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Currency</label>
+            <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.currency') }}</label>
             <select
               v-model="form.currency"
               class="w-full rounded-xl px-4 py-2 text-sm outline-none"
@@ -166,21 +167,18 @@
               @focus="focusedField = 'currency'"
               @blur="focusedField = null"
             >
-              <option value="VND">VND — Vietnamese Dong</option>
-              <option value="USD">USD — US Dollar</option>
-              <option value="EUR">EUR — Euro</option>
-              <option value="THB">THB — Thai Baht</option>
+              <option v-for="code in CURRENCIES" :key="code" :value="code">{{ t('currency.' + code) }}</option>
             </select>
           </div>
         </div>
 
         <!-- Notes -->
         <div>
-          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">Notes</label>
+          <label class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ t('tripForm.notes') }}</label>
           <textarea
             v-model="form.notes"
             rows="3"
-            placeholder="Any plans or ideas for this trip…"
+            :placeholder="t('tripForm.notesPlaceholder')"
             class="w-full rounded-lg px-3 py-2 text-sm outline-none resize-none"
             :style="fieldStyle(focusedField === 'notes')"
             @focus="focusedField = 'notes'"
@@ -198,14 +196,14 @@
     >
       <div class="flex items-center justify-between" :class="{ 'mb-3': !budgetCollapsed }">
         <div class="flex items-center">
-          <CollapseToggle :expanded="!budgetCollapsed" controls="trip-budget-body" label="budget" @click="toggleBudget" />
-          <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">Budget</p>
+          <CollapseToggle :expanded="!budgetCollapsed" controls="trip-budget-body" :label="t('trip.budgetSection')" @click="toggleBudget" />
+          <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">{{ t('trip.budget') }}</p>
         </div>
         <p v-if="trip.raw_budget" class="text-xs font-medium" :style="overBudget ? 'color: #e05050' : 'color: var(--color-text-muted)'">
-          {{ overBudget ? 'Over budget' : budgetPct + '% used' }}
+          {{ overBudget ? t('trip.overBudget') : t('trip.budgetUsed', { pct: budgetPct }) }}
         </p>
         <p v-else-if="budgetCollapsed" class="text-xs font-medium" style="color: var(--color-text-muted)">
-          {{ formatCost(totalSpent) }} spent
+          {{ t('trip.spent', { amount: formatCost(totalSpent) }) }}
         </p>
       </div>
 
@@ -213,13 +211,13 @@
         <!-- Amounts row -->
         <div class="flex items-end justify-between mb-3">
           <div>
-            <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">Spent so far</p>
+            <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">{{ t('trip.spentSoFar') }}</p>
             <p class="text-base font-bold" style="color: var(--color-text)">
               {{ totalSpent > 0 ? formatCost(totalSpent) : '—' }}
             </p>
           </div>
           <div v-if="trip.raw_budget" class="text-right">
-            <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">Budget</p>
+            <p class="text-xs mb-0.5" style="color: var(--color-text-muted)">{{ t('trip.budget') }}</p>
             <p class="text-base font-bold" style="color: var(--color-text)">{{ formatCost(trip.raw_budget) }}</p>
           </div>
         </div>
@@ -237,10 +235,10 @@
 
         <!-- Remaining -->
         <p v-if="trip.raw_budget && !overBudget" class="text-xs mt-2" style="color: var(--color-text-muted)">
-          {{ formatCost(trip.raw_budget - totalSpent) }} remaining
+          {{ t('trip.remaining', { amount: formatCost(trip.raw_budget - totalSpent) }) }}
         </p>
         <p v-else-if="trip.raw_budget && overBudget" class="text-xs mt-2" style="color: #e05050">
-          {{ formatCost(totalSpent - trip.raw_budget) }} over budget
+          {{ t('trip.overBy', { amount: formatCost(totalSpent - trip.raw_budget) }) }}
         </p>
       </div>
     </div>
@@ -252,13 +250,13 @@
     >
       <div class="flex items-center justify-between" :class="{ 'mb-3': !checklistCollapsed }">
         <div class="flex items-center">
-          <CollapseToggle :expanded="!checklistCollapsed" controls="trip-checklist-body" label="preparation checklist" @click="toggleChecklist" />
+          <CollapseToggle :expanded="!checklistCollapsed" controls="trip-checklist-body" :label="t('checklist.section')" @click="toggleChecklist" />
           <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">
-            Preparation
+            {{ t('checklist.title') }}
           </p>
         </div>
         <p v-if="checklist.length" class="text-xs font-medium" style="color: var(--color-text-muted)">
-          {{ preparedDone }}/{{ checklist.length }} done
+          {{ t('checklist.done', { done: preparedDone, total: checklist.length }) }}
         </p>
       </div>
 
@@ -280,7 +278,7 @@
 
         <!-- Empty state + quick-start templates -->
         <div v-if="!checklist.length" class="py-4 flex flex-col items-center gap-3">
-          <p class="text-sm" style="color: var(--color-text-muted)">Nothing to prepare yet</p>
+          <p class="text-sm" style="color: var(--color-text-muted)">{{ t('checklist.empty') }}</p>
           <div class="flex flex-wrap justify-center gap-2">
             <button
               v-for="cat in categoryList"
@@ -290,7 +288,7 @@
               :disabled="seedingCategory !== null"
               @click="seedTemplate(cat.value)"
             >
-              {{ cat.emoji }} {{ cat.label }}
+              {{ cat.emoji }} {{ categoryLabel(cat.value) }}
             </button>
           </div>
         </div>
@@ -325,7 +323,7 @@
                 :style="item.is_done
                   ? 'background: var(--color-primary); border: 1.5px solid var(--color-primary)'
                   : 'background: transparent; border: 1.5px solid var(--color-border)'"
-                :title="item.is_done ? 'Mark as not done' : 'Mark as done'"
+                :title="t(item.is_done ? 'checklist.markNotDone' : 'checklist.markDone')"
                 @click="toggleItem(item)"
               >
                 <svg
@@ -356,7 +354,7 @@
                 :style="item.is_done
                   ? 'color: var(--color-text-muted); text-decoration: line-through'
                   : 'color: var(--color-text)'"
-                title="Click to rename"
+                :title="t('checklist.rename')"
                 @click="startItemEdit(item)"
               >
                 {{ item.title }}
@@ -368,19 +366,19 @@
                   v-if="item.category"
                   class="text-[11px] px-2 py-0.5 rounded-full font-medium transition"
                   style="background: var(--color-bg); border: 1px solid var(--color-border); color: var(--color-text-muted)"
-                  title="Change tag"
+                  :title="t('checklist.changeTag')"
                   @click="openCategoryMenu(item.id)"
                 >
-                  {{ chipFor(item.category).emoji }} {{ chipFor(item.category).label }}
+                  {{ emojiFor(item.category) }} {{ categoryLabel(item.category) }}
                 </button>
                 <button
                   v-else
                   class="text-[11px] px-2 py-0.5 rounded-full font-medium transition opacity-0 group-hover:opacity-100"
                   style="border: 1px dashed var(--color-border); color: var(--color-text-muted); background: transparent"
-                  title="Add tag"
+                  :title="t('checklist.addTag')"
                   @click="openCategoryMenu(item.id)"
                 >
-                  + Tag
+                  {{ t('checklist.addTagShort') }}
                 </button>
 
                 <div
@@ -395,7 +393,7 @@
                     style="color: var(--color-text); background: transparent"
                     @click="setCategory(item, cat.value)"
                   >
-                    {{ cat.emoji }} {{ cat.label }}
+                    {{ cat.emoji }} {{ categoryLabel(cat.value) }}
                   </button>
                   <button
                     v-if="item.category"
@@ -403,7 +401,7 @@
                     style="color: var(--color-text-muted); background: transparent"
                     @click="setCategory(item, null)"
                   >
-                    Clear tag
+                    {{ t('checklist.clearTag') }}
                   </button>
                 </div>
               </div>
@@ -412,7 +410,7 @@
               <button
                 class="p-1 rounded-lg shrink-0 transition opacity-0 group-hover:opacity-100"
                 style="color: #e07070"
-                title="Delete item"
+                :title="t('checklist.deleteItem')"
                 @click="deleteItem(item)"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
@@ -438,7 +436,7 @@
             ref="addInputEl"
             v-model="newItemTitle"
             type="text"
-            placeholder="Add an item…"
+            :placeholder="t('checklist.addPlaceholder')"
             class="flex-1 min-w-0 text-sm rounded-md px-2 py-1 outline-none bg-transparent"
             style="color: var(--color-text); border: 1px solid transparent"
             @keydown.enter.prevent="submitNewItem"
@@ -459,7 +457,7 @@
     <div>
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-muted)">
-          Itinerary by day
+          {{ t('trip.itinerary') }}
         </h2>
         <div class="flex items-center gap-2">
           <button
@@ -468,14 +466,14 @@
             style="color: var(--color-text-muted)"
             @click="toggleAllDays"
           >
-            {{ anyDayExpanded ? 'Collapse all' : 'Expand all' }}
+            {{ t(anyDayExpanded ? 'trip.collapseAll' : 'trip.expandAll') }}
           </button>
           <button
             class="text-xs font-medium px-3 py-1.5 rounded-lg transition"
             style="border: 0.5px dashed var(--color-primary); color: var(--color-primary-dark); background: var(--color-surface)"
             @click="tripStore.addDay(props.id)"
           >
-            + Add day
+            {{ t('trip.addDay') }}
           </button>
         </div>
       </div>
@@ -490,13 +488,13 @@
         style="border: 1.5px dashed var(--color-border)"
       >
         <span class="text-3xl">🗺️</span>
-        <p class="text-sm" style="color: var(--color-text-muted)">No itinerary yet</p>
+        <p class="text-sm" style="color: var(--color-text-muted)">{{ t('trip.noItinerary') }}</p>
         <button
           class="text-xs font-medium px-3 py-1.5 rounded-lg transition"
           style="border: 0.5px dashed var(--color-primary); color: var(--color-primary-dark); background: var(--color-surface)"
           @click="tripStore.addDay(props.id)"
         >
-          + Add first day
+          {{ t('trip.addFirstDay') }}
         </button>
       </div>
 
@@ -512,7 +510,7 @@
             <CollapseToggle
               :expanded="!isDayCollapsed(day.number)"
               :controls="`trip-day-${day.number}-body`"
-              :label="`day ${day.number}`"
+              :label="t('trip.daySection', { n: day.number })"
               @click="toggleDay(day.number)"
             />
             <h3
@@ -549,7 +547,7 @@
             class="p-1 rounded-lg transition opacity-0 group-hover/day:opacity-100"
             :class="{ 'ml-auto': !isDayCollapsed(day.number) }"
             style="color: #e07070"
-            title="Delete day"
+            :title="t('trip.deleteDay')"
             @click="promptDeleteDay(day.number)"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
@@ -582,7 +580,7 @@
             @change="(e) => onStopChange(day, e)"
           >
             <template v-if="day.stops.length === 0" #header>
-              <p class="text-xs" style="color: var(--color-text-muted)">No stops yet — drag one here</p>
+              <p class="text-xs" style="color: var(--color-text-muted)">{{ t('trip.noStops') }}</p>
             </template>
             <template #item="{ element: stop }">
               <div
@@ -618,7 +616,7 @@
                   <button
                     class="p-1.5 rounded-lg transition"
                     style="color: var(--color-text-muted); background: var(--color-bg)"
-                    title="Edit stop"
+                    :title="t('trip.editStop')"
                     @click="openEditStop(day.number, stop)"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
@@ -630,7 +628,7 @@
                   <button
                     class="p-1.5 rounded-lg transition"
                     style="color: #e07070; background: var(--color-bg)"
-                    title="Delete stop"
+                    :title="t('trip.deleteStop')"
                     @click="promptDeleteStop(day.number, stop.id)"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
@@ -652,7 +650,7 @@
             style="border: 0.5px dashed var(--color-primary); color: var(--color-primary-dark); background: var(--color-bg)"
             @click="openAddStop(day.number)"
           >
-            + Add stop
+            {{ t('trip.addStop') }}
           </button>
         </div>
       </div>
@@ -678,14 +676,14 @@
     <!-- Delete stop confirm -->
     <DeleteConfirmDialog
       v-model="showDeleteStop"
-      title="Delete this stop?"
+      :title="t('trip.confirmDeleteStop')"
       @confirm="confirmDeleteStop"
     />
 
     <!-- Delete day confirm -->
     <DeleteConfirmDialog
       v-model="showDeleteDay"
-      title="Delete this day and all its stops?"
+      :title="t('trip.confirmDeleteDay')"
       @confirm="confirmDeleteDay"
     />
 
@@ -695,7 +693,7 @@
   </div>
 
   <div v-else class="text-center py-20" style="color: var(--color-text-muted)">
-    Trip not found.
+    {{ t('trip.notFound') }}
   </div>
 </template>
 
@@ -707,7 +705,7 @@ import { useTripStore, CHECKLIST_CATEGORIES } from '@/stores/trip'
 import { useTripCollapse } from '@/composables/useTripCollapse'
 import { useAmountInput } from '@/composables/useAmountInput'
 import { t, formatMoney, toMessage } from '@/i18n'
-import { tripDates, tripDuration, dayTitle } from '@/i18n/tripText'
+import { tripDates, tripDuration, dayTitle, statusLabel, categoryLabel } from '@/i18n/tripText'
 import { getStopType } from '@/constants/stopTypes'
 import CollapseToggle from '@/components/CollapseToggle.vue'
 import AddStopDialog from '@/components/AddStopDialog.vue'
@@ -735,7 +733,7 @@ const formatCost = (amount) => formatMoney(amount, trip.value?.currency)
 const dayCost = (day) => day.stops.reduce((sum, stop) => sum + (stop.raw_cost || 0), 0)
 
 function daySummary(day) {
-  const count = `${day.stops.length} stop${day.stops.length === 1 ? '' : 's'}`
+  const count = t('trip.stops', { count: day.stops.length })
   const cost = dayCost(day)
   return cost > 0 ? `${count} · ${formatCost(cost)}` : count
 }
@@ -747,6 +745,7 @@ const statusBadgeStyle = {
   ongoing:   'background: rgba(59,130,246,0.15);  color: #2563eb',
   done:      'background: rgba(156,163,175,0.25); color: #9ca3af',
 }
+const CURRENCIES = ['VND', 'USD', 'EUR', 'THB']
 const statusEmoji = { planning: '📋', confirmed: '✅', ongoing: '🚀', done: '🏁' }
 const statusActiveStyle  = 'background: rgba(201,169,110,0.2); border: 1.5px solid var(--color-primary); color: var(--color-primary)'
 const statusDefaultStyle = 'background: var(--color-bg); border: 1.5px solid var(--color-border); color: var(--color-text-muted)'
@@ -757,6 +756,7 @@ const fieldStyle = (focused) =>
 const isEditing = ref(false)
 const saving = ref(false)
 const focusedField = ref(null)
+const nameError = ref('') // i18n key or ''
 const showDiscardDialog = ref(false)
 
 const form = reactive({
@@ -782,6 +782,7 @@ function startEdit() {
   form.currency   = current.currency   || 'VND'
   form.notes      = current.notes      || ''
   resetBudget()
+  nameError.value = ''
   isEditing.value = true
 }
 
@@ -813,7 +814,8 @@ function confirmDiscard() {
 }
 
 async function saveEdit() {
-  if (!form.name.trim()) return
+  nameError.value = form.name.trim() ? '' : 'tripForm.nameRequired'
+  if (nameError.value) return
   saving.value = true
   try {
     await tripStore.update(props.id, {
@@ -949,15 +951,10 @@ function confirmDeleteDay() {
 }
 
 // ── Preparation checklist ─────────────────────────────────────────────────────
-const categoryMeta = {
-  documents: { emoji: '📄', label: 'Documents' },
-  packing:   { emoji: '🧳', label: 'Packing'   },
-  booking:   { emoji: '🎫', label: 'Bookings'  },
-  money:     { emoji: '💰', label: 'Money'     },
-}
-const categoryList = CHECKLIST_CATEGORIES.map(value => ({ value, ...categoryMeta[value] }))
+const categoryEmoji = { documents: '📄', packing: '🧳', booking: '🎫', money: '💰' }
+const categoryList = CHECKLIST_CATEGORIES.map(value => ({ value, emoji: categoryEmoji[value] }))
 // Defensive: never crash on a category the UI doesn't know about.
-const chipFor = (value) => categoryMeta[value] || { emoji: '🏷️', label: value }
+const emojiFor = (value) => categoryEmoji[value] || '🏷️'
 
 const checklist = computed(() => trip.value?.checklist || [])
 const preparedDone = computed(() => checklist.value.filter(i => i.is_done).length)

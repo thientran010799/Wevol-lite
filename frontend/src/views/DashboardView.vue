@@ -4,14 +4,14 @@
     <!-- Header -->
     <header class="flex items-start justify-between">
       <div>
-        <h1 class="text-3xl font-bold" style="color: var(--foreground)">Dashboard</h1>
-        <p class="text-sm mt-1" style="color: var(--muted-foreground)">Welcome back to your shared moments</p>
+        <h1 class="text-3xl font-bold" style="color: var(--foreground)">{{ t('dashboard.title') }}</h1>
+        <p class="text-sm mt-1" style="color: var(--muted-foreground)">{{ t('dashboard.subtitle') }}</p>
       </div>
       <span
         class="flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold shrink-0"
         style="background: var(--pastel-pink-light); color: var(--pastel-pink-dark)"
       >
-        💛 Day {{ daysTogether }}
+        💛 {{ t('dashboard.day', { n: daysTogether }) }}
       </span>
     </header>
 
@@ -30,7 +30,7 @@
       <template v-else>
         <div
           v-for="stat in statCards"
-          :key="stat.label"
+          :key="stat.route"
           class="flex items-center gap-4 p-5 rounded-2xl cursor-pointer border-2 border-transparent hover:border-[var(--pastel-blue)] hover:shadow-xl transition-all duration-300"
           :style="stat.bg"
           @click="router.push(stat.route)"
@@ -43,7 +43,7 @@
           </div>
           <div>
             <p class="text-4xl font-bold leading-none" style="color: var(--foreground)">
-              {{ stat.value.toLocaleString() }}
+              {{ formatNumber(stat.value) }}
             </p>
             <p class="text-sm mt-1" style="color: var(--muted-foreground)">{{ stat.label }}</p>
           </div>
@@ -51,7 +51,7 @@
       </template>
     </div>
 
-    <!-- Recent Memories -->
+    <!-- Recent Memories (hidden, not translated) -->
     <div v-if="isFeatureEnabled('memories')">
       <div class="flex items-center justify-between mb-4">
         <h2 class="text-xl font-semibold" style="color: var(--foreground)">Recent Memories</h2>
@@ -132,7 +132,7 @@
           <p class="text-sm mt-0.5" style="color: var(--foreground); opacity: 0.75">
             {{ tripDates(upcomingTrips[0]) }}
             <span v-if="daysUntil(upcomingTrips[0]) !== null">
-              · {{ daysUntil(upcomingTrips[0]) }} days away
+              · {{ t('dashboard.daysAway', { count: daysUntil(upcomingTrips[0]) }) }}
             </span>
           </p>
         </div>
@@ -142,10 +142,10 @@
         class="shrink-0 px-5 py-2 rounded-full text-sm font-medium"
         style="background: rgba(255,255,255,0.7); color: var(--foreground); text-decoration: none"
       >
-        View Details
+        {{ t('dashboard.viewDetails') }}
       </router-link>
     </div>
-    <EmptyState v-else message="No upcoming trips — plan your next adventure." />
+    <EmptyState v-else :message="t('dashboard.noUpcoming')" />
 
   </div>
 </template>
@@ -159,6 +159,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useMemoryStore } from '@/stores/memory'
 import { useTripStore } from '@/stores/trip'
 import { useGalleryStore } from '@/stores/gallery'
+import { t, formatNumber } from '@/i18n'
 import { tripDates } from '@/i18n/tripText'
 import EmptyState from '@/components/EmptyState.vue'
 import { isFeatureEnabled } from '@/constants/features'
@@ -190,19 +191,19 @@ const photoCount = computed(() =>
 
 const statCards = computed(() => [
   {
-    label: 'Memories', value: memoryStore.memories.length, route: '/memories', feature: 'memories',
+    label: t('dashboard.memories'), value: memoryStore.memories.length, route: '/memories', feature: 'memories',
     icon: Heart,
     bg: 'background: var(--gradient-soft)',
     iconBg: 'background: var(--pastel-blue)',
   },
   {
-    label: 'Photos', value: photoCount.value, route: '/gallery', feature: 'gallery',
+    label: t('dashboard.photos'), value: photoCount.value, route: '/gallery', feature: 'gallery',
     icon: Camera,
     bg: 'background: var(--gradient-soft-reversed)',
     iconBg: 'background: var(--pastel-pink)',
   },
   {
-    label: 'Adventures', value: tripStore.trips.length, route: '/trips',
+    label: t('dashboard.adventures'), value: tripStore.trips.length, route: '/trips',
     icon: MapPin,
     bg: 'background: var(--gradient-soft)',
     iconBg: 'background: var(--pastel-blue)',
