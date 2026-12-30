@@ -26,7 +26,7 @@
             <p class="text-sm" style="color: var(--color-sidebar-text)">{{ tripDates(trip) }}</p>
           </div>
           <div class="flex items-center gap-3">
-            <span class="text-xs px-3 py-1 rounded-full font-medium"
+            <span class="text-xs px-3 py-1 rounded-full font-medium whitespace-nowrap"
                   :style="statusBadgeStyle[trip.status]">
               {{ statusLabel(trip.status) }}
             </span>
