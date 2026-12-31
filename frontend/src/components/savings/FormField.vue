@@ -1,24 +1,31 @@
 <template>
   <div>
     <label :for="id" class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ label }}</label>
-    <slot :id="id" />
-    <p v-if="hint" class="text-xs mt-1" style="color: var(--color-text-muted)">{{ hint }}</p>
-    <p v-if="error" data-field-error class="text-xs mt-1" style="color: var(--destructive)">{{ t(error.key, error.params) }}</p>
+    <slot :field="field" />
+    <p v-if="hint" :id="id + '-hint'" class="text-xs mt-1" style="color: var(--color-text-muted)">{{ hint }}</p>
+    <p v-if="error" :id="id + '-error'" data-field-error class="text-xs mt-1" style="color: var(--destructive)">{{ t(error.key, error.params) }}</p>
   </div>
 </template>
 
 <script setup>
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import { t } from '@/i18n'
 
-// Label, hint and error around one input, which the slot must give the `id`.
-defineProps({
+// Label, hint and error around one input. The input must take v-bind="field", which
+// links all three to it.
+const props = defineProps({
   label: { type: String, required: true },
   hint:  { type: String, default: '' },
   error: { type: Object, default: null }, // { key, params }
 })
 
 const id = useId()
+
+const field = computed(() => ({
+  id,
+  'aria-invalid': props.error ? 'true' : undefined,
+  'aria-describedby': [props.error && `${id}-error`, props.hint && `${id}-hint`].filter(Boolean).join(' ') || undefined,
+}))
 </script>
 
 <style scoped>

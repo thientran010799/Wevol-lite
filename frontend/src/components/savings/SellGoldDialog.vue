@@ -22,8 +22,8 @@
       <UnitSelect v-model="form.unit" />
     </AmountField>
     <AmountField v-model="form.sellPricePerChi" :label="t('savings.holding.sellPrice')" :error="error('sellPricePerChi')" />
-    <FormField v-slot="{ id }" :label="t('savings.holding.sellDate')" :error="error('sellDate')">
-      <input :id="id" v-model="form.sellDate" type="date" :min="holding.buyDate" :max="store.overview.today" />
+    <FormField v-slot="{ field }" :label="t('savings.holding.sellDate')" :error="error('sellDate')">
+      <input v-bind="field" v-model="form.sellDate" type="date" :min="holding.buyDate" :max="store.overview.today" />
     </FormField>
   </SavingsDialog>
 </template>

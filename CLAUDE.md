@@ -96,7 +96,7 @@ Wevol-lite/
         ├── i18n/               # Vietnamese/English: language state, texts (messages/), date and amount helpers, tests
         ├── composables/        # reusable view logic (useTripCollapse, useAmountInput)
         ├── constants/          # shared constants (stopTypes, savings, features)
-        ├── utils/              # plain helpers with tests (savingsForm)
+        ├── utils/              # plain helpers with tests (savingsForm, replyOrder)
         ├── components/         # shared UI (dialogs, AppShell, SearchBar, EditActionBar, icons/); savings/ = Savings page parts
         └── assets/
 ```

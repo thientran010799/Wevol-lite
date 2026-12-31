@@ -96,7 +96,7 @@ No auth headers are sent from the frontend. The backend always uses these consta
 - Tailwind CSS v4
 - vuedraggable (trip stop reordering)
 - Translations: an in-house module, `src/i18n/` (no i18n library)
-- Tests: Node's built-in runner (`npm test`), for the `src/i18n/` helpers and `src/utils/savingsForm.js`
+- Tests: Node's built-in runner (`npm test`), for the `src/i18n/` helpers and `src/utils/`
 
 ---
 
@@ -172,14 +172,14 @@ Wevol-lite/
         │   ├── savings.js                 ← gold types, units, interest payouts and the API's limits
         │   ├── stopTypes.js               ← trip stop types (value, icon, tint) + getStopType(); labels are in src/i18n/messages
         │   └── features.js                ← feature visibility flags (memories, gallery), isFeatureEnabled(), SEARCH_TYPE
-        ├── utils/
+        ├── utils/                         ← plain helpers; *.test.js are run by `npm test`
         │   ├── savingsForm.js             ← savings forms: checks, request bodies, field texts, lượng → chỉ, stale-form check
-        │   └── savingsForm.test.js        ← run by `npm test`
+        │   └── replyOrder.js              ← tells whether a reply is older than the data shown
         ├── components/
         │   ├── savings/                   ← used only by SavingsView
         │   │   ├── SavingsSection.vue     ← title, active/all filter, Add, empty state
         │   │   ├── SavingsCard.vue        ← one gold holding or deposit
-        │   │   ├── SavingsDialog.vue      ← shared dialog frame: checks, sends, shows errors, blocks stale forms
+        │   │   ├── SavingsDialog.vue      ← shared dialog frame: checks, sends, shows errors, blocks stale forms, keeps the keyboard inside
         │   │   ├── GoldHoldingDialog.vue, SellGoldDialog.vue, GoldPriceDialog.vue
         │   │   ├── DepositDialog.vue, WithdrawDepositDialog.vue
         │   │   └── FormField.vue, AmountField.vue, UnitSelect.vue
@@ -494,10 +494,15 @@ Actions: `fetchOverview`, `saveGold`, `sellGold`, `revertGold`, `removeGold`, `s
   `fields`, the names the API rejected; the dialog shows its own translated text for each and
   never the backend's. After any other failure the store loads the overview once, because a
   change whose reply was lost may have been saved. The message says whether that load worked.
+- **An older reply never replaces newer data.** Every load is numbered when sent and a saved change
+  counts as the newest. A reply older than the data shown is dropped, and its failure is not reported.
 - **A stale form cannot be saved.** A dialog keeps the copy of the record it was opened with. If a
   reload shows that the record changed, saving is blocked and the dialog offers "Load latest data",
   which fills the form again. If the record is gone, or its status no longer allows the action, it
   can only be closed. Calculated values do not count as a change.
+- **Keyboard.** While a savings dialog is open the rest of the app is inert and Tab stays inside.
+  Escape closes it, except during a request. Focus then returns to the button that opened it, or to
+  its section when that button is gone.
 - **Today** is `overview.today`, never the device's date. When the page becomes visible again on a
   later Vietnam date, the overview is loaded again.
 
@@ -542,7 +547,7 @@ docker compose up -d      # starts Postgres on :5432, backend on :8080
 cd frontend
 npm install
 npm run dev               # → http://localhost:5173
-npm test                  # i18n, amount and savings form helpers
+npm test                  # i18n, amount and savings helpers
 ```
 
 Vite dev proxy: all `/api/*` → `http://localhost:8080`
@@ -586,3 +591,5 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 - Gold prices are entered by hand and have no history; saving a price replaces the previous one.
 - If the reply to "Add" is lost, the app cannot tell whether the item was saved: it reloads the list and asks the user to check before trying again.
 - Two people editing the same deposit at once: the last save wins.
+- Leaving the Savings page with the browser's Back button while a save is running hides its error if it fails. The data shown on return is current.
+- The dialogs outside Savings, including the shared delete confirmation, do not keep the keyboard inside or close on Escape.

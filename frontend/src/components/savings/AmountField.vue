@@ -1,8 +1,8 @@
 <template>
-  <FormField v-slot="{ id }" :label="label" :hint="hint" :error="error">
+  <FormField v-slot="{ field }" :label="label" :hint="hint" :error="error">
     <div class="flex items-center gap-2">
       <input
-        :id="id"
+        v-bind="field"
         type="text"
         :inputmode="decimal ? 'decimal' : 'numeric'"
         autocomplete="off"

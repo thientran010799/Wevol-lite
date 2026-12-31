@@ -10,8 +10,9 @@
         novalidate
         role="dialog"
         aria-modal="true"
+        tabindex="-1"
         :aria-label="title"
-        class="w-full max-w-md max-h-full overflow-y-auto rounded-2xl p-6 sm:p-8 shadow-xl"
+        class="w-full max-w-md max-h-full overflow-y-auto outline-none rounded-2xl p-6 sm:p-8 shadow-xl"
         style="background: var(--color-surface); border: 1px solid var(--color-border)"
         @submit.prevent="save"
       >
@@ -58,7 +59,8 @@
 </template>
 
 <script setup>
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
 import { useSavingsStore } from '@/stores/savings'
 import { t, toMessage } from '@/i18n'
 
@@ -94,6 +96,47 @@ function close() {
   if (!store.pending) emit('close')
 }
 
+// ── Keyboard ─────────────────────────────────────────────────────────────────
+
+// The dialog is teleported out of the app, so the whole app can be made inert: nothing
+// behind the dialog can be focused or activated.
+const app = document.getElementById('app')
+let opener = null
+let origin = null
+
+onMounted(() => {
+  opener = document.activeElement
+  origin = opener?.closest('[data-dialog-origin]')
+  app.inert = true
+  panel.value.focus()
+})
+
+onUnmounted(() => {
+  app.inert = false
+  const target = opener?.isConnected ? opener : origin // the change may have removed the opener
+  target?.focus({ preventScroll: true })
+})
+
+// On the document: a button that becomes disabled while saving loses the focus.
+useEventListener(document, 'keydown', (e) => {
+  if (e.key === 'Escape' && !e.isComposing) close()
+  if (e.key === 'Tab') keepInside(e)
+})
+
+function keepInside(e) {
+  const controls = panel.value.querySelectorAll('input, select, textarea, button:not(:disabled)')
+  const first = controls[0]
+  const last = controls[controls.length - 1]
+  const active = document.activeElement
+  const inside = panel.value.contains(active) && active !== panel.value
+  const target = e.shiftKey
+    ? (!inside || active === first) && last
+    : (!inside || active === last) && first
+  if (!target) return
+  e.preventDefault()
+  target.focus()
+}
+
 async function save() {
   // Also stops a second click that arrives before the button is disabled.
   if (store.pending || props.conflict) return
@@ -111,6 +154,7 @@ async function save() {
     }
   }
   await nextTick()
+  if (!panel.value?.contains(document.activeElement)) panel.value?.focus()
   panel.value?.querySelector('[data-field-error], [data-form-error]')?.scrollIntoView({ block: 'center' })
 }
 </script>

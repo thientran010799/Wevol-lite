@@ -8,8 +8,8 @@
     :context="context"
     :submit="(body) => store.saveGold(body, holding)"
   >
-    <FormField v-slot="{ id }" :label="t('savings.holding.type')" :error="error('goldType')">
-      <select :id="id" v-model="form.goldType">
+    <FormField v-slot="{ field }" :label="t('savings.holding.type')" :error="error('goldType')">
+      <select v-bind="field" v-model="form.goldType">
         <option v-for="type in GOLD_TYPES" :key="type" :value="type">{{ t('savings.goldType.' + type) }}</option>
       </select>
     </FormField>
@@ -23,14 +23,14 @@
       <UnitSelect v-model="form.unit" />
     </AmountField>
     <AmountField v-model="form.buyPricePerChi" :label="t('savings.holding.buyPrice')" :error="error('buyPricePerChi')" />
-    <FormField v-slot="{ id }" :label="t('savings.holding.buyDate')" :error="error('buyDate')">
-      <input :id="id" v-model="form.buyDate" type="date" :min="LIMITS.minDate" :max="holding?.sellDate || store.overview.today" />
+    <FormField v-slot="{ field }" :label="t('savings.holding.buyDate')" :error="error('buyDate')">
+      <input v-bind="field" v-model="form.buyDate" type="date" :min="LIMITS.minDate" :max="holding?.sellDate || store.overview.today" />
     </FormField>
-    <FormField v-slot="{ id }" :label="t('savings.holding.shop')" :error="error('shop')">
-      <input :id="id" v-model="form.shop" type="text" :maxlength="LIMITS.name" :placeholder="t('common.optional')" />
+    <FormField v-slot="{ field }" :label="t('savings.holding.shop')" :error="error('shop')">
+      <input v-bind="field" v-model="form.shop" type="text" :maxlength="LIMITS.name" :placeholder="t('common.optional')" />
     </FormField>
-    <FormField v-slot="{ id }" :label="t('savings.note')" :error="error('note')">
-      <textarea :id="id" v-model="form.note" rows="2" :maxlength="LIMITS.note" :placeholder="t('common.optional')" />
+    <FormField v-slot="{ field }" :label="t('savings.note')" :error="error('note')">
+      <textarea v-bind="field" v-model="form.note" rows="2" :maxlength="LIMITS.note" :placeholder="t('common.optional')" />
     </FormField>
   </SavingsDialog>
 </template>

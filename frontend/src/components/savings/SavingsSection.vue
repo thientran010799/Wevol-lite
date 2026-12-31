@@ -1,5 +1,6 @@
 <template>
-  <section>
+  <!-- Focusable, so a closed dialog can return here when its button is gone -->
+  <section tabindex="-1" class="outline-none" data-dialog-origin>
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-lg font-bold" style="color: var(--foreground)">{{ title }}</h2>
       <div class="flex flex-wrap items-center gap-2">

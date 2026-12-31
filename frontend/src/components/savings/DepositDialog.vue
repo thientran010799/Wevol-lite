@@ -8,17 +8,17 @@
     :context="context"
     :submit="(body) => store.saveDeposit(body, deposit)"
   >
-    <FormField v-slot="{ id }" :label="t('savings.deposit.bankName')" :error="error('bankName')">
-      <input :id="id" v-model="form.bankName" type="text" :maxlength="LIMITS.name" />
+    <FormField v-slot="{ field }" :label="t('savings.deposit.bankName')" :error="error('bankName')">
+      <input v-bind="field" v-model="form.bankName" type="text" :maxlength="LIMITS.name" />
     </FormField>
     <FormField
-      v-slot="{ id }"
+      v-slot="{ field }"
       :label="t('savings.deposit.accountLast4')"
       :hint="t('savings.deposit.accountHint')"
       :error="error('accountLast4')"
     >
       <input
-        :id="id"
+        v-bind="field"
         v-model="form.accountLast4"
         type="text"
         autocomplete="off"
@@ -42,16 +42,16 @@
         :error="error('termMonths')"
       />
     </div>
-    <FormField v-slot="{ id }" :label="t('savings.deposit.startDate')" :error="error('startDate')">
-      <input :id="id" v-model="form.startDate" type="date" :min="LIMITS.minDate" :max="deposit?.withdrawnDate || LIMITS.maxStartDate" />
+    <FormField v-slot="{ field }" :label="t('savings.deposit.startDate')" :error="error('startDate')">
+      <input v-bind="field" v-model="form.startDate" type="date" :min="LIMITS.minDate" :max="deposit?.withdrawnDate || LIMITS.maxStartDate" />
     </FormField>
-    <FormField v-slot="{ id }" :label="t('savings.deposit.payout') + ' *'" :error="error('interestPayout')">
-      <select :id="id" v-model="form.interestPayout">
+    <FormField v-slot="{ field }" :label="t('savings.deposit.payout') + ' *'" :error="error('interestPayout')">
+      <select v-bind="field" v-model="form.interestPayout">
         <option v-for="payout in INTEREST_PAYOUTS" :key="payout" :value="payout">{{ t('savings.payout.' + payout) }}</option>
       </select>
     </FormField>
-    <FormField v-slot="{ id }" :label="t('savings.note')" :error="error('note')">
-      <textarea :id="id" v-model="form.note" rows="2" :maxlength="LIMITS.note" :placeholder="t('common.optional')" />
+    <FormField v-slot="{ field }" :label="t('savings.note')" :error="error('note')">
+      <textarea v-bind="field" v-model="form.note" rows="2" :maxlength="LIMITS.note" :placeholder="t('common.optional')" />
     </FormField>
   </SavingsDialog>
 </template>

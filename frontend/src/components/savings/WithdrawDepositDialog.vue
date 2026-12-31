@@ -15,8 +15,8 @@
       :hint="t('savings.deposit.expected', { amount: formatVnd(deposit.expectedTotal) })"
       :error="error('withdrawnAmount')"
     />
-    <FormField v-slot="{ id }" :label="t('savings.deposit.withdrawnDate')" :error="error('withdrawnDate')">
-      <input :id="id" v-model="form.withdrawnDate" type="date" :min="deposit.startDate" :max="store.overview.today" />
+    <FormField v-slot="{ field }" :label="t('savings.deposit.withdrawnDate')" :error="error('withdrawnDate')">
+      <input v-bind="field" v-model="form.withdrawnDate" type="date" :min="deposit.startDate" :max="store.overview.today" />
     </FormField>
   </SavingsDialog>
 </template>
