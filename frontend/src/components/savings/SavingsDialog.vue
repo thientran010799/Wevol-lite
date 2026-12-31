@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useSavingsStore } from '@/stores/savings'
 import { t, toMessage } from '@/i18n'
 
@@ -82,6 +82,13 @@ const failure = ref(null) // { key, params }
 
 const errorOf = (field) =>
   (invalid.value.includes(field) ? props.rules.messages(props.context)[field] : null)
+
+// An error goes away as soon as its field is corrected.
+watch(() => props.form, (form) => {
+  if (!invalid.value.length) return
+  const failing = props.rules.check(form, props.context)
+  invalid.value = invalid.value.filter(field => failing.includes(field))
+}, { deep: true })
 
 function close() {
   if (!store.pending) emit('close')

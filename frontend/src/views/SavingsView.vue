@@ -77,7 +77,7 @@
         :title="t('savings.gold')"
         :items="data.goldHoldings"
         closed="SOLD"
-        emoji="🪙"
+        emoji="💰"
         :empty="t('savings.holding.empty')"
         :empty-all="t('savings.holding.emptyAll')"
         :add-label="t('savings.holding.add')"

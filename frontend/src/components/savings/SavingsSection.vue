@@ -2,7 +2,7 @@
   <section>
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-lg font-bold" style="color: var(--foreground)">{{ title }}</h2>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <div
           role="group"
           :aria-label="t('savings.showing', { section: title })"
@@ -12,7 +12,7 @@
           <button
             v-for="option in FILTERS"
             :key="option"
-            class="px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer"
+            class="px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap cursor-pointer"
             :style="filter === option
               ? 'background: var(--pastel-blue-light); color: var(--foreground)'
               : 'color: var(--muted-foreground)'"
