@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import * as api from '@/api/savings'
 import { appError } from '@/i18n'
+import { createReplyOrder } from '@/utils/replyOrder'
 
 // The server does all calculation and answers every request with the whole overview, so
 // a success replaces it and a failure leaves it as it was. Nothing is updated ahead of
@@ -12,19 +13,21 @@ export const useSavingsStore = defineStore('savings', () => {
   const loadError = ref(false)
   const pending   = ref(false) // a change is on its way: only one at a time
 
-  let changes = 0 // changes saved so far
+  const order = createReplyOrder()
 
-  // Returns whether the data is now up to date.
+  // Returns whether the data is at least as new as this request.
   async function load() {
-    const before = changes
+    const request = order.next()
     try {
       const data = await api.getOverview()
-      // Sent before a change that has been saved since: the reply may be older than the data.
-      if (before === changes) overview.value = data
+      if (!order.isOutdated(request)) {
+        overview.value = data
+        order.applied(request)
+      }
       loadError.value = false
       return true
     } catch {
-      return false
+      return order.isOutdated(request) // newer data has arrived meanwhile
     }
   }
 
@@ -42,7 +45,7 @@ export const useSavingsStore = defineStore('savings', () => {
     pending.value = true
     try {
       overview.value = await request()
-      changes++
+      order.applied(order.next()) // newer than any load sent before this reply
       loadError.value = false
     } catch (e) {
       const status = e.response?.status

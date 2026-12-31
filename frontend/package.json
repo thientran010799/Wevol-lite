@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/i18n/i18n.test.js src/utils/savingsForm.test.js"
+    "test": "node --test src/i18n/i18n.test.js src/utils/savingsForm.test.js src/utils/replyOrder.test.js"
   },
   "dependencies": {
     "@lucide/vue": "^1.16.0",
