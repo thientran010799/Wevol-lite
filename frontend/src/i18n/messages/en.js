@@ -326,13 +326,17 @@ export default {
       bankName: 'Enter a bank name of at most {max} characters.',
       accountLast4: 'Enter only the last {max} characters.',
       principal: 'Enter an amount in whole đồng, from 1 to {max}.',
-      annualRate: 'Enter a rate above 0, at most {max}%.',
+      annualRate: 'Enter a rate above 0, at most {max}%, with up to 2 decimals.',
       termMonths: 'Enter whole months, from 1 to {max}.',
       startDate: 'Choose a date from 1900 to 2100.',
       startDateWithdrawn: 'Choose a date from 1900 to the withdrawal date.',
       interestPayout: 'Choose how interest is paid.',
       withdrawnDate: 'Choose a date from the start date to today.',
       withdrawnAmount: 'Enter an amount in whole đồng, from 0 to {max}.',
+      unclear: {
+        whole: 'That was not clearly an amount in whole đồng, so it was not used. Enter the amount again.',
+        decimal: 'That was not clearly a number, so it was not used. Enter the number again.',
+      },
     },
     conflict: {
       changed: 'This item changed after you opened the form, so your input can no longer be saved. Load the latest data and enter your change again.',

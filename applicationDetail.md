@@ -167,6 +167,7 @@ Wevol-lite/
         │   └── i18n.test.js               ← run by `npm test`
         ├── composables/
         │   ├── useAmountInput.js          ← amount field: holds a number, shows localised text
+        │   ├── useNumberInput.js          ← savings amounts, rate and term: refuses unclear text, see §9 "Savings"
         │   └── useTripCollapse.js         ← collapsed trip sections, persisted per trip in localStorage
         ├── constants/
         │   ├── savings.js                 ← gold types, units, interest payouts and the API's limits
@@ -174,6 +175,7 @@ Wevol-lite/
         │   └── features.js                ← feature visibility flags (memories, gallery), isFeatureEnabled(), SEARCH_TYPE
         ├── utils/                         ← plain helpers; *.test.js are run by `npm test`
         │   ├── savingsForm.js             ← savings forms: checks, request bodies, field texts, lượng → chỉ, stale-form check
+        │   ├── numberText.js              ← what a typed or pasted number means in a savings field
         │   └── replyOrder.js              ← tells whether a reply is older than the data shown
         ├── components/
         │   ├── savings/                   ← used only by SavingsView
@@ -500,6 +502,17 @@ Actions: `fetchOverview`, `saveGold`, `sellGold`, `revertGold`, `removeGold`, `s
   reload shows that the record changed, saving is blocked and the dialog offers "Load latest data",
   which fills the form again. If the record is gone, or its status no longer allows the action, it
   can only be closed. Calculated values do not count as a change.
+- **Number fields.** An edit gives exactly the number entered or is refused with an error, and a
+  form with refused text cannot be saved.
+  - Whole đồng (prices, principal, withdrawn amount): `.` and `,` are never decimals, and thousands
+    are grouped again while typing. A paste may be plain digits or thousands grouped in either
+    language's way, with a currency sign and a zero fraction (`8.000.000,00`). Anything else, such as
+    `12.5` or `-5`, is refused and the field keeps its value.
+  - Rate and term: both `.` and `,` are the decimal separator, shown in the active language. A second
+    separator is refused. `6.125` is kept as typed, and the form then asks for at most 2 decimals.
+  - Quantity follows the app's general rule, where the separators depend on the language; the
+    "= N chỉ" line shows the result.
+  - Pasting a longer account number keeps its last 4 characters.
 - **Keyboard.** While a savings dialog is open the rest of the app is inert and Tab stays inside.
   Escape closes it, except during a request. Focus then returns to the button that opened it, or to
   its section when that button is gone.
@@ -585,7 +598,7 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 - Native date and time inputs follow the browser's format, not the app language.
 - Search does not match text without diacritics ("da lat" does not find "Đà Lạt") and drops English stop words such as "An" in "Hội An": it uses the Postgres `english` configuration.
 - The hidden Memories and Gallery screens, their Add dialogs and the dashboard's Recent Memories block are not translated. If a flag is turned on before that, they stay in English while the shared dialogs and navigation follow the language.
-- Phone keypads offer only the decimal key of the device's region, which may not be the one the app language expects. This affects decimals only.
+- Phone keypads offer only the decimal key of the device's region, which may not be the one the app language expects. This affects decimals only, and not the savings rate, which accepts both keys.
 - The language choice is per device; other open tabs pick it up on reload.
 - Savings are not protected: there is no login, so anyone with the URL can see and change them. Only the last 4 characters of an account number are kept.
 - Gold prices are entered by hand and have no history; saving a price replaces the previous one.

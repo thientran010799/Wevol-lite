@@ -24,19 +24,23 @@
         autocomplete="off"
         :maxlength="LIMITS.accountLast4"
         :placeholder="t('common.optional')"
+        @paste="(e) => insertAccount(e, e.clipboardData.getData('text'))"
+        @drop="(e) => insertAccount(e, e.dataTransfer.getData('text'))"
+        @beforeinput="(e) => e.inputType === 'insertText' && e.data?.length > 1 && insertAccount(e, e.data)"
       />
     </FormField>
     <AmountField v-model="form.principal" :label="t('savings.deposit.principal')" :error="error('principal')" />
     <div class="grid grid-cols-2 gap-4">
       <AmountField
         v-model="form.annualRate"
-        decimal
+        kind="decimal"
         unit="%"
         :label="t('savings.deposit.annualRate')"
         :error="error('annualRate')"
       />
       <AmountField
         v-model="form.termMonths"
+        kind="decimal"
         :unit="t('savings.deposit.monthUnit')"
         :label="t('savings.deposit.termMonths')"
         :error="error('termMonths')"
@@ -61,6 +65,7 @@ import { computed, reactive } from 'vue'
 import { useSavingsStore } from '@/stores/savings'
 import { INTEREST_PAYOUTS, LIMITS } from '@/constants/savings'
 import { depositForm } from '@/utils/savingsForm'
+import { lastCharacters } from '@/utils/numberText'
 import { t } from '@/i18n'
 import SavingsDialog from './SavingsDialog.vue'
 import FormField from './FormField.vue'
@@ -82,6 +87,14 @@ const form = reactive({
   interestPayout: props.deposit?.interestPayout || INTEREST_PAYOUTS[0],
   note:           props.deposit?.note || '',
 })
+
+// The browser would keep the first 4 characters of a longer number, not the last. The
+// `insertText` case is a phone keyboard that offers the clipboard.
+function insertAccount(e, text) {
+  e.preventDefault()
+  const { value, selectionStart, selectionEnd } = e.target
+  form.accountLast4 = lastCharacters(value.slice(0, selectionStart), text, value.slice(selectionEnd), LIMITS.accountLast4)
+}
 
 const context = computed(() => ({ withdrawnDate: props.deposit?.withdrawnDate }))
 </script>

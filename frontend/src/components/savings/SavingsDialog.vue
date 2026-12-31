@@ -59,7 +59,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { useSavingsStore } from '@/stores/savings'
 import { t, toMessage } from '@/i18n'
@@ -81,6 +81,9 @@ const store = useSavingsStore()
 const panel = ref(null)
 const invalid = ref([])   // field names
 const failure = ref(null) // { key, params }
+
+const refusedFields = new Set() // amount fields whose last edit was refused
+provide('refusedFields', refusedFields)
 
 const errorOf = (field) =>
   (invalid.value.includes(field) ? props.rules.messages(props.context)[field] : null)
@@ -142,7 +145,7 @@ async function save() {
   if (store.pending || props.conflict) return
   failure.value = null
   invalid.value = props.rules.check(props.form, props.context)
-  if (!invalid.value.length) {
+  if (!invalid.value.length && !refusedFields.size) {
     try {
       await props.submit(props.rules.body(props.form))
       emit('close')

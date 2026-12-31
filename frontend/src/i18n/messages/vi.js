@@ -325,13 +325,17 @@ export default {
       bankName: 'Nhập tên ngân hàng, tối đa {max} ký tự.',
       accountLast4: 'Chỉ nhập {max} ký tự cuối.',
       principal: 'Nhập số tiền theo đồng, không có số lẻ, từ 1 đến {max}.',
-      annualRate: 'Nhập lãi suất lớn hơn 0, tối đa {max}%.',
+      annualRate: 'Nhập lãi suất lớn hơn 0, tối đa {max}%, nhiều nhất 2 chữ số thập phân.',
       termMonths: 'Nhập số tháng nguyên, từ 1 đến {max}.',
       startDate: 'Chọn ngày từ năm 1900 đến năm 2100.',
       startDateWithdrawn: 'Chọn ngày từ năm 1900 đến ngày rút.',
       interestPayout: 'Vui lòng chọn cách trả lãi.',
       withdrawnDate: 'Chọn ngày từ ngày gửi đến hôm nay.',
       withdrawnAmount: 'Nhập số tiền theo đồng, không có số lẻ, từ 0 đến {max}.',
+      unclear: {
+        whole: 'Nội dung vừa nhập không rõ là số tiền nguyên theo đồng nên không được dùng. Vui lòng nhập lại số tiền.',
+        decimal: 'Nội dung vừa nhập không rõ là một con số nên không được dùng. Vui lòng nhập lại.',
+      },
     },
     conflict: {
       changed: 'Mục này đã thay đổi sau khi bạn mở biểu mẫu nên không thể lưu nội dung đang nhập. Hãy tải dữ liệu mới nhất rồi nhập lại.',

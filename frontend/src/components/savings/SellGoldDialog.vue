@@ -14,7 +14,7 @@
     </p>
     <AmountField
       v-model="form.quantity"
-      decimal
+      kind="quantity"
       :label="t('savings.holding.sellQuantity')"
       :hint="t('savings.holding.equals', { count: toChi(form.quantity, form.unit) ?? 0 })"
       :error="error('quantityChi')"

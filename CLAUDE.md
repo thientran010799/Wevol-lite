@@ -94,9 +94,9 @@ Wevol-lite/
         ├── stores/             # Pinia: auth, memory, media, gallery, trip, savings, search, ui
         ├── views/              # routed pages (Dashboard, Timeline, Memories, Gallery, Trips, Savings, Profile, detail views)
         ├── i18n/               # Vietnamese/English: language state, texts (messages/), date and amount helpers, tests
-        ├── composables/        # reusable view logic (useTripCollapse, useAmountInput)
+        ├── composables/        # reusable view logic (useTripCollapse, useAmountInput, useNumberInput)
         ├── constants/          # shared constants (stopTypes, savings, features)
-        ├── utils/              # plain helpers with tests (savingsForm, replyOrder)
+        ├── utils/              # plain helpers with tests (savingsForm, numberText, replyOrder)
         ├── components/         # shared UI (dialogs, AppShell, SearchBar, EditActionBar, icons/); savings/ = Savings page parts
         └── assets/
 ```
