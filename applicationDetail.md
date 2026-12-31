@@ -95,6 +95,8 @@ No auth headers are sent from the frontend. The backend always uses these consta
 - VueUse
 - Tailwind CSS v4
 - vuedraggable (trip stop reordering)
+- Translations: an in-house module, `src/i18n/` (no i18n library)
+- Tests: Node's built-in runner (`npm test`), for the `src/i18n/` helpers
 
 ---
 
@@ -151,10 +153,20 @@ Wevol-lite/
         │   ├── trip.js
         │   ├── search.js
         │   └── ui.js
+        ├── i18n/                          ← Vietnamese / English, see §9 "Language"
+        │   ├── index.js                   ← what the app imports: t(), tList(), locale, formatters, appError(), toMessage()
+        │   ├── locale.js                  ← active language: detection, storage, <html lang>
+        │   ├── translate.js               ← lookup, {params}, plurals, fallback to English
+        │   ├── format.js                  ← dates, numbers, money
+        │   ├── amount.js                  ← reading and showing typed amounts
+        │   ├── tripText.js                ← trip dates, duration, day titles, status and category labels
+        │   ├── messages/en.js, vi.js      ← all UI texts; same keys in both files
+        │   └── i18n.test.js               ← run by `npm test`
         ├── composables/
+        │   ├── useAmountInput.js          ← amount field: holds a number, shows localised text
         │   └── useTripCollapse.js         ← collapsed trip sections, persisted per trip in localStorage
         ├── constants/
-        │   ├── stopTypes.js               ← trip stop types (value, label, icon, tint) + getStopType()
+        │   ├── stopTypes.js               ← trip stop types (value, icon, tint) + getStopType(); labels are in src/i18n/messages
         │   └── features.js                ← feature visibility flags (memories, gallery), isFeatureEnabled(), SEARCH_TYPE
         ├── components/
         │   ├── AppShell.vue               ← sidebar + mobile nav (no NotificationBell); nav items filtered by feature flags
@@ -179,7 +191,7 @@ Wevol-lite/
             ├── GalleryFolderView.vue      ← photos inside album; hidden (gallery flag off)
             ├── TripsView.vue              ← trip list + checklist readiness count
             ├── TripDetailView.vue         ← itinerary + stops + budget + preparation checklist
-            └── ProfileView.vue            ← set couple name + start date + anniversary (persisted)
+            └── ProfileView.vue            ← set couple name + start date + anniversary (persisted); language switch
 ```
 
 ---
@@ -427,6 +439,32 @@ is expanded; unavailable storage or invalid JSON falls back to the same. Day num
 that no longer exist are pruned, deleting a day shifts the later entries along with the
 store's renumbering, and `tripStore.remove` clears the trip's key.
 
+### Language
+
+`src/i18n/` holds the active language and every UI text. The language is a module-level
+`ref`, `locale` (`vi` or `en`), not a Pinia store — a deliberate exception to "state
+lives in stores", so stores, plain helpers and tests can read it without an active
+Pinia. `setLocale(value)` changes it, sets `<html lang>` and stores it in
+`localStorage` under `wevol.locale`; it is per device and never sent to the backend.
+With no valid stored value, or when storage is blocked, the app uses Vietnamese if
+`navigator.language` is Vietnamese and English otherwise. Detection never writes, so
+the app follows the browser until the user picks a language.
+
+- **Texts** are in `messages/en.js` and `messages/vi.js`, with the same keys in the same
+  order (`npm test` checks this). Use `t('area.key', { param })`. `{ one, other }`
+  entries are chosen by `count`; number params are formatted for the language. A key
+  missing in Vietnamese falls back to English.
+- **Stores hold raw data only**: dates, numbers, enum values and i18n keys. In
+  `stores/trip.js` a trip has `start_date`, `end_date`, `raw_budget` and `currency`, and
+  a stop has `raw_cost` and `currency`. Call `t()` and the formatters only in a template,
+  a computed or an event handler and never keep the result, so a switch updates the
+  screen at once without a reload or refetch.
+- **Errors** are kept as keys. Trip store actions throw `appError(key, params)` and views
+  read it with `toMessage(e)`; an unknown error becomes `errors.generic`.
+  `stores/search.js` sets `error` to a key (`search.failed`).
+- **Enum values** sent to the backend never change; labels are `status.<value>`,
+  `stopType.<value>` and `category.<value>`. User-entered content is never translated.
+
 ---
 
 ## 10. Photo Upload Flow
@@ -468,6 +506,7 @@ docker compose up -d      # starts Postgres on :5432, backend on :8080
 cd frontend
 npm install
 npm run dev               # → http://localhost:5173
+npm test                  # i18n and amount helpers
 ```
 
 Vite dev proxy: all `/api/*` → `http://localhost:8080`
@@ -481,14 +520,15 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 | Feature | Key files | Notes |
 |---|---|---|
 | Dashboard | `DashboardView.vue`, `stores/trip.js`, `constants/features.js` | Days counter, Adventures stat, upcoming trip. The Memories and Photos stats and the recent 4 memories show (and `stores/memory.js` / `stores/gallery.js` are fetched) only when their flags are enabled; the stat grid sizes itself to the visible cards |
-| Milestone timeline | `TimelineView.vue` | 14 milestones from 100 days to 10 years |
+| Milestone timeline | `TimelineView.vue` | 10 milestones from the first day to 5 years |
 | Memories CRUD | `MemoriesView.vue`, `MemoryDetailView.vue`, `memory/` backend | With photo attach, mood, location, date. Hidden: no nav tab, `/memories` routes redirect to `/dashboard`; code and data retained; re-enable via `FEATURES.memories` |
 | Photo upload | `GalleryView.vue`, `GalleryFolderView.vue`, `media/` backend | Presigned R2 upload, album management. Hidden: no nav tab, `/gallery` routes redirect to `/dashboard`; code and data retained; re-enable via `FEATURES.gallery` |
-| Trip planning | `TripsView.vue`, `TripDetailView.vue`, `AddStopDialog.vue`, `constants/stopTypes.js`, `trip/` backend | Day-by-day stops, each typed as one of five stop types (Living, Moving, Food, Shopping, Other) with its own icon and tint (unknown or missing types show as Other), budget tracker, drag-drop reorder within and across days (or change a stop's day in the edit dialog); failed reorders revert the affected days and show an error banner |
+| Trip planning | `TripsView.vue`, `TripDetailView.vue`, `AddStopDialog.vue`, `constants/stopTypes.js`, `trip/` backend | Day-by-day stops, each typed as one of five stop types (Living, Moving, Food, Shopping, Other) with its own icon and tint (unknown or missing types show as Other), budget tracker, drag-drop reorder within and across days (or change a stop's day in the edit dialog); failed reorders revert the affected days and show an error banner. Amounts are typed and shown by the active language's rules: `1.500.000` and `12,5` in Vietnamese, `1,500,000` and `12.5` in English, with at most 2 decimals; the other convention is not guessed. An empty budget stays empty, and a stop keeps its own currency when edited |
 | Collapsible trip sections | `TripDetailView.vue`, `CollapseToggle.vue`, `composables/useTripCollapse.js` | Budget, checklist and each day collapse to a one-line summary; "Collapse all" / "Expand all" for days; remembered per trip on the device; dropping a stop on a collapsed day appends it to that day |
 | Trip preparation checklist | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js`, `trip/` backend | Items with optional category, template chips (bulk add), tick-off, drag-drop reorder, readiness count on the trips list |
-| Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | Searches trips via tsvector (`type=trips`, placeholder "Search trips…") while memories are hidden; memories + trips when re-enabled |
+| Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | A failed search shows a message in the dropdown. Searches trips via tsvector (`type=trips`, placeholder "Search trips…") while memories are hidden; memories + trips when re-enabled |
 | Profile | `ProfileView.vue`, `stores/auth.js`, `couple/` backend | Set couple name, start date, anniversary; persisted via GET/PUT `/api/couple` |
+| Language | `src/i18n/`, `ProfileView.vue` | Vietnamese and English, chosen under Profile & Settings and applied at once without a reload; remembered on the device, first follows the browser language. Covers texts, plurals, dates (`05/04/2026` / `Apr 5, 2026`), numbers and amounts; checklist template chips add items in the active language |
 
 ---
 
@@ -500,3 +540,8 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 - `created_by` / `uploaded_by` columns exist in DB but are unused in UI (always USER_ID).
 - Empty trip days are not persisted (days are derived from stops), so a day left with no stops disappears on reload.
 - Stop edits (`addStop`, `updateStop`, `removeStop`, `removeDay`) are still fire-and-forget; only stop reorder and the checklist actions revert and surface errors on failure.
+- Native date and time inputs follow the browser's format, not the app language.
+- Search does not match text without diacritics ("da lat" does not find "Đà Lạt") and drops English stop words such as "An" in "Hội An": it uses the Postgres `english` configuration.
+- The hidden Memories and Gallery screens, their Add dialogs and the dashboard's Recent Memories block are not translated. If a flag is turned on before that, they stay in English while the shared dialogs and navigation follow the language.
+- Phone keypads offer only the decimal key of the device's region, which may not be the one the app language expects. This affects decimals only.
+- The language choice is per device; other open tabs pick it up on reload.

@@ -2,8 +2,8 @@
   <div>
     <header class="mb-8 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-bold" style="color: var(--foreground)">Trips</h1>
-        <p class="text-sm" style="color: var(--muted-foreground)">Adventures together</p>
+        <h1 class="text-3xl font-bold" style="color: var(--foreground)">{{ t('trips.title') }}</h1>
+        <p class="text-sm" style="color: var(--muted-foreground)">{{ t('trips.subtitle') }}</p>
       </div>
       <div class="flex items-center gap-3">
         <div class="hidden md:block"><SearchBar /></div>
@@ -13,8 +13,8 @@
           @click="showAdd = true"
         >
           <MapPin class="w-4 h-4" />
-          <span class="hidden sm:inline">Plan trip</span>
-          <span class="sm:hidden">New</span>
+          <span class="hidden sm:inline">{{ t('trips.plan') }}</span>
+          <span class="sm:hidden">{{ t('trips.new') }}</span>
         </button>
       </div>
     </header>
@@ -42,16 +42,16 @@
       <div v-if="upcoming" class="rounded-2xl p-5 mb-6 flex items-center justify-between"
            style="background: var(--gradient-soft)">
         <div>
-          <p class="text-xs uppercase tracking-widest mb-1" style="color: var(--muted-foreground)">Next trip</p>
+          <p class="text-xs uppercase tracking-widest mb-1" style="color: var(--muted-foreground)">{{ t('trips.next') }}</p>
           <p class="text-lg font-bold" style="color: var(--foreground)">{{ upcoming.name }}</p>
-          <p class="text-xs mt-1" style="color: var(--muted-foreground)">{{ upcoming.dates }}</p>
+          <p class="text-xs mt-1" style="color: var(--muted-foreground)">{{ tripDates(upcoming) }}</p>
         </div>
         <router-link
           :to="`/trips/${upcoming.id}`"
           class="text-sm px-4 py-2 rounded-lg font-medium shrink-0"
           style="background: var(--gradient-primary); color: white; text-decoration: none"
         >
-          View
+          {{ t('trips.view') }}
         </router-link>
       </div>
 
@@ -59,7 +59,7 @@
       <EmptyState
         v-if="!tripStore.trips.length"
         emoji="✈️"
-        message="No trips yet — plan your next adventure!"
+        :message="t('trips.empty')"
       />
 
       <!-- Grid -->
@@ -74,13 +74,13 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <h3 class="text-base font-semibold truncate" style="color: var(--foreground)">{{ trip.name }}</h3>
-              <p class="text-xs mt-0.5" style="color: var(--muted-foreground)">{{ trip.dates }}</p>
+              <p class="text-xs mt-0.5" style="color: var(--muted-foreground)">{{ tripDates(trip) }}</p>
             </div>
             <span
-              class="text-xs px-2.5 py-0.5 rounded-full capitalize font-medium shrink-0"
+              class="text-xs px-2.5 py-0.5 rounded-full font-medium shrink-0"
               :style="`background: ${statusColor[trip.status]}40; color: ${statusColor[trip.status]}`"
             >
-              {{ trip.status }}
+              {{ statusLabel(trip.status) }}
             </span>
           </div>
           <!-- Colored preview block -->
@@ -88,15 +88,15 @@
             class="h-32 rounded-xl mt-3 flex items-end p-3"
             :style="`background: ${statusColor[trip.status]}33`"
           >
-            <p v-if="trip.budget" class="text-xs font-medium" style="color: var(--pastel-pink-dark)">
-              {{ trip.budget }}
+            <p v-if="trip.raw_budget != null" class="text-xs font-medium" style="color: var(--pastel-pink-dark)">
+              {{ formatMoney(trip.raw_budget, trip.currency) }}
             </p>
           </div>
           <!-- Preparation progress — omitted entirely when the trip has no checklist -->
           <div v-if="trip.checklist && trip.checklist.length" class="mt-3">
             <div class="flex items-center justify-between mb-1">
               <p class="text-xs" style="color: var(--muted-foreground)">
-                {{ preparedCount(trip) }}/{{ trip.checklist.length }} prepared
+                {{ t('trips.prepared', { done: preparedCount(trip), total: trip.checklist.length }) }}
               </p>
             </div>
             <div class="rounded-full overflow-hidden" style="height: 4px; background: var(--border)">
@@ -119,6 +119,8 @@ import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { MapPin } from '@lucide/vue'
 import { useTripStore } from '@/stores/trip'
+import { t, formatMoney } from '@/i18n'
+import { tripDates, statusLabel } from '@/i18n/tripText'
 import SearchBar from '@/components/SearchBar.vue'
 import AddTripDialog from '@/components/AddTripDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'

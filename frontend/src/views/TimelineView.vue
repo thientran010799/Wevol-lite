@@ -4,8 +4,8 @@
     <!-- Per-view page header -->
     <header class="mb-8 flex items-center justify-between">
       <div>
-        <h1 class="text-3xl font-bold" style="color: var(--foreground)">Timeline</h1>
-        <p class="text-sm" style="color: var(--muted-foreground)">Your journey together</p>
+        <h1 class="text-3xl font-bold" style="color: var(--foreground)">{{ t('timeline.title') }}</h1>
+        <p class="text-sm" style="color: var(--muted-foreground)">{{ t('timeline.subtitle') }}</p>
       </div>
       <div class="hidden md:block">
         <SearchBar />
@@ -17,9 +17,9 @@
       <div class="rounded-2xl px-8 py-12 text-center"
            style="background: var(--gradient-soft)">
         <p class="text-4xl mb-4">💑</p>
-        <p class="text-sm font-medium mb-1" style="color: var(--foreground)">When did your story begin?</p>
+        <p class="text-sm font-medium mb-1" style="color: var(--foreground)">{{ t('timeline.emptyTitle') }}</p>
         <p class="text-xs mb-6" style="color: var(--muted-foreground)">
-          Set the date you became a couple to unlock your timeline and milestones.
+          {{ t('timeline.emptyText') }}
         </p>
         <div class="flex flex-col items-center gap-3">
           <input
@@ -36,7 +36,7 @@
               ? 'background: var(--gradient-primary); color: white; cursor: pointer; border: none'
               : 'background: rgba(168,213,226,0.2); color: var(--muted-foreground); cursor: not-allowed; border: none'"
           >
-            Set start date
+            {{ t('timeline.setStartDate') }}
           </button>
         </div>
       </div>
@@ -51,7 +51,7 @@
 
         <!-- Editing start date inline -->
         <template v-if="editingDate">
-          <p class="text-sm mb-4" style="color: var(--muted-foreground)">Change start date</p>
+          <p class="text-sm mb-4" style="color: var(--muted-foreground)">{{ t('timeline.changeStartDate') }}</p>
           <div class="flex flex-col items-center gap-3">
             <input
               type="date"
@@ -65,7 +65,7 @@
                 class="text-xs px-4 py-2 rounded-xl transition"
                 style="border: 1px solid var(--border); color: var(--muted-foreground); background: transparent"
               >
-                Cancel
+                {{ t('common.cancel') }}
               </button>
               <button
                 @click="saveEditedDate"
@@ -75,7 +75,7 @@
                   ? 'background: var(--gradient-primary); color: white; cursor: pointer; border: none'
                   : 'background: rgba(168,213,226,0.2); color: var(--muted-foreground); cursor: not-allowed; border: none'"
               >
-                Save
+                {{ t('common.save') }}
               </button>
             </div>
           </div>
@@ -84,12 +84,12 @@
         <!-- Normal view -->
         <template v-else>
           <div class="flex items-center justify-center gap-2 mb-2">
-            <p class="text-sm" style="color: var(--muted-foreground)">Together for</p>
+            <p class="text-sm" style="color: var(--muted-foreground)">{{ t('timeline.togetherFor') }}</p>
             <button
               @click="openEditDate"
               class="text-xs rounded-lg px-2 py-0.5 transition"
               style="border: 1px solid var(--border); color: var(--muted-foreground); background: transparent"
-              title="Change date"
+              :title="t('timeline.changeDate')"
             >
               ✏️
             </button>
@@ -98,7 +98,7 @@
             class="text-6xl font-bold"
             style="background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent"
           >
-            {{ daysTogether }}
+            {{ formatNumber(daysTogether) }}
           </p>
           <p class="text-sm mt-2" style="color: var(--muted-foreground)">{{ breakdown }}</p>
         </template>
@@ -107,11 +107,11 @@
 
       <!-- Milestones -->
       <div>
-        <h2 class="text-sm font-semibold mb-4" style="color: var(--foreground)">Milestones</h2>
+        <h2 class="text-sm font-semibold mb-4" style="color: var(--foreground)">{{ t('timeline.milestones') }}</h2>
         <div class="space-y-3">
           <div
             v-for="m in milestones"
-            :key="m.label"
+            :key="m.key"
             class="flex items-center gap-4 rounded-2xl p-5 border-2 transition-all duration-300"
             :class="m.reached ? 'opacity-75' : ''"
             :style="m.reached
@@ -120,8 +120,8 @@
           >
             <span class="text-2xl">{{ m.emoji }}</span>
             <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold" style="color: var(--foreground)">{{ m.label }}</p>
-              <p class="text-sm mt-0.5" style="color: var(--muted-foreground)">{{ m.dateStr }}</p>
+              <p class="text-sm font-semibold" style="color: var(--foreground)">{{ t('milestone.' + m.key) }}</p>
+              <p class="text-sm mt-0.5" style="color: var(--muted-foreground)">{{ formatDate(m.date) }}</p>
             </div>
             <span
               class="text-xs px-3 py-1 rounded-full font-medium shrink-0"
@@ -129,7 +129,7 @@
                 ? 'background: var(--pastel-blue-light); color: var(--pastel-blue-dark)'
                 : 'background: var(--pastel-pink-light); color: var(--pastel-pink-dark)'"
             >
-              {{ m.reached ? 'Reached' : `Day ${m.dayNum}` }}
+              {{ m.reached ? t('timeline.reached') : t('timeline.dayNumber', { n: m.dayNum }) }}
             </span>
           </div>
         </div>
@@ -143,6 +143,7 @@
 import { ref, computed } from 'vue'
 import dayjs from 'dayjs'
 import { useAuthStore } from '@/stores/auth'
+import { t, formatNumber, formatDate } from '@/i18n'
 import SearchBar from '@/components/SearchBar.vue'
 
 const authStore = useAuthStore()
@@ -181,9 +182,9 @@ const remainingDays = computed(() => {
 
 const breakdown = computed(() => {
   const parts = []
-  if (years.value > 0) parts.push(`${years.value} year${years.value !== 1 ? 's' : ''}`)
-  if (months.value > 0) parts.push(`${months.value} month${months.value !== 1 ? 's' : ''}`)
-  parts.push(`${remainingDays.value} day${remainingDays.value !== 1 ? 's' : ''}`)
+  if (years.value > 0) parts.push(t('timeline.years', { count: years.value }))
+  if (months.value > 0) parts.push(t('timeline.months', { count: months.value }))
+  parts.push(t('timeline.days', { count: remainingDays.value }))
   return parts.join(', ')
 })
 
@@ -191,17 +192,18 @@ const milestones = computed(() => {
   if (!start.value) return []
   const s = start.value
 
+  // `key` picks the label: milestone.<key> in src/i18n/messages
   const defs = [
-    { emoji: '💑', label: 'First day together',   date: s },
-    { emoji: '💯', label: '100 days',              date: s.add(99, 'day') },
-    { emoji: '🌸', label: '6 months',              date: s.add(6, 'month') },
-    { emoji: '🎉', label: '1 year anniversary',    date: s.add(1, 'year') },
-    { emoji: '✨', label: '500 days',              date: s.add(499, 'day') },
-    { emoji: '💑', label: '2 year anniversary',    date: s.add(2, 'year') },
-    { emoji: '🏆', label: '1,000 days',            date: s.add(999, 'day') },
-    { emoji: '💍', label: '3 year anniversary',    date: s.add(3, 'year') },
-    { emoji: '🌟', label: '1,500 days',            date: s.add(1499, 'day') },
-    { emoji: '🥂', label: '5 year anniversary',    date: s.add(5, 'year') },
+    { emoji: '💑', key: 'firstDay', date: s },
+    { emoji: '💯', key: 'days100',  date: s.add(99, 'day') },
+    { emoji: '🌸', key: 'months6',  date: s.add(6, 'month') },
+    { emoji: '🎉', key: 'year1',    date: s.add(1, 'year') },
+    { emoji: '✨', key: 'days500',  date: s.add(499, 'day') },
+    { emoji: '💑', key: 'year2',    date: s.add(2, 'year') },
+    { emoji: '🏆', key: 'days1000', date: s.add(999, 'day') },
+    { emoji: '💍', key: 'year3',    date: s.add(3, 'year') },
+    { emoji: '🌟', key: 'days1500', date: s.add(1499, 'day') },
+    { emoji: '🥂', key: 'year5',    date: s.add(5, 'year') },
   ]
 
   return defs.map(m => {
@@ -209,9 +211,9 @@ const milestones = computed(() => {
     const reached = !m.date.isAfter(now, 'day')
     return {
       emoji:   m.emoji,
-      label:   m.label,
+      key:     m.key,
       dayNum,
-      dateStr: m.date.format('MMM D, YYYY'),
+      date:    m.date,
       reached,
     }
   })

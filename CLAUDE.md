@@ -93,7 +93,8 @@ Wevol-lite/
         ├── api/                # Axios client + per-feature API modules
         ├── stores/             # Pinia: auth, memory, media, gallery, trip, search, ui
         ├── views/              # routed pages (Dashboard, Timeline, Memories, Gallery, Trips, Profile, detail views)
-        ├── composables/        # reusable view logic (useTripCollapse)
+        ├── i18n/               # Vietnamese/English: language state, texts (messages/), date and amount helpers, tests
+        ├── composables/        # reusable view logic (useTripCollapse, useAmountInput)
         ├── constants/          # shared constants (stopTypes, features)
         ├── components/         # shared UI (dialogs, AppShell, SearchBar, EditActionBar, icons/)
         └── assets/
@@ -111,13 +112,17 @@ adding a feature, mirror this layout rather than grouping by layer at the top le
 - State and API calls live in **stores/** (Pinia); components stay thin.
 - API calls go through the modules in **src/api/** — don't call Axios directly
   from components.
+- **UI text goes in `src/i18n/messages/`**, always in **both** `en.js` and `vi.js`, and is
+  read with `t()`. Stores keep raw data and i18n keys, never translated or formatted text.
+- Format dates and numbers with the helpers from `@/i18n`; never call `toLocaleString()`
+  without a locale. Run `npm test` in `frontend/` after changing `src/i18n/`.
 
 ## Key Features → Files
 
 | Feature | Frontend | Backend |
 |---|---|---|
 | Dashboard | `DashboardView.vue`, `stores/trip.js` (memory/gallery stores only when their flags are on) | — |
-| Milestone timeline (14 milestones, 100 days → 10 years) | `TimelineView.vue` | — |
+| Milestone timeline (10 milestones, first day → 5 years) | `TimelineView.vue` | — |
 | Memories CRUD + photo attach (hidden) | `MemoriesView.vue`, `MemoryDetailView.vue` | `memory/` |
 | Photo upload (presigned R2) + Albums (hidden) | `GalleryView.vue`, `GalleryFolderView.vue` | `media/` |
 | Feature visibility flags (memories, gallery) | `constants/features.js`, `router/index.js`, `AppShell.vue` | — |
@@ -126,6 +131,7 @@ adding a feature, mirror this layout rather than grouping by layer at the top le
 | Trip preparation checklist (categories, drag-drop, readiness count) | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js` | `trip/` |
 | Full-text search (Postgres tsvector; trips only via `type=trips` while memories are hidden) | `SearchBar.vue`, `stores/search.js` | `search/` |
 | Couple profile (name, start date, anniversary) | `ProfileView.vue`, `stores/auth.js` | `couple/` |
+| Language switch (Vietnamese / English, per device) | `src/i18n/`, `ProfileView.vue` | — |
 
 ## Keeping the Docs in Sync
 

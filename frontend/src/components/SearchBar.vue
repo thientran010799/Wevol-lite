@@ -38,7 +38,7 @@
         class="clear-btn shrink-0 flex items-center justify-center w-4 h-4 rounded-full transition-colors"
         style="color: var(--color-hint)"
         @mousedown.prevent="clearSearch"
-        aria-label="Clear search"
+        :aria-label="t('search.clear')"
       >
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none"
              stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
@@ -89,10 +89,16 @@
             </button>
           </template>
 
+          <!-- Search failed -->
+          <div v-else-if="store.error" class="flex flex-col items-center justify-center py-10 gap-1.5">
+            <span style="font-size: 24px">⚠️</span>
+            <p class="text-sm" style="color: var(--color-muted)">{{ t(store.error) }}</p>
+          </div>
+
           <!-- No results -->
           <div v-else-if="!store.loading" class="flex flex-col items-center justify-center py-10 gap-1.5">
             <span style="font-size: 24px">🔍</span>
-            <p class="text-sm" style="color: var(--color-muted)">No results found</p>
+            <p class="text-sm" style="color: var(--color-muted)">{{ t('search.noResults') }}</p>
             <p class="text-xs" style="color: var(--color-hint)">"{{ query }}"</p>
           </div>
         </div>
@@ -105,11 +111,13 @@
 <script setup>
 import { ref, computed, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import dayjs from 'dayjs'
 import { useSearchStore } from '@/stores/search'
 import { isFeatureEnabled } from '@/constants/features'
+import { t, formatDate } from '@/i18n'
 
-const placeholder = isFeatureEnabled('memories') ? 'Search memories & trips…' : 'Search trips…'
+const placeholder = computed(() =>
+  t(isFeatureEnabled('memories') ? 'search.placeholderAll' : 'search.placeholderTrips')
+)
 
 const router = useRouter()
 const store = useSearchStore()
@@ -122,7 +130,7 @@ const focused = ref(false)
 let debounceTimer = null
 
 const showDropdown = computed(() => {
-  return focused.value && query.value.trim().length >= 2 && (store.results.length > 0 || (!store.loading && store.error === null))
+  return focused.value && query.value.trim().length >= 2 && (store.results.length > 0 || !store.loading)
 })
 
 function handleInput() {
@@ -169,11 +177,6 @@ function typeIcon(type) {
 function typeChipStyle(type) {
   if (type === 'memory') return 'background: #F5D0CE'
   return 'background: #F3EBDB'
-}
-
-function formatDate(date) {
-  if (!date) return ''
-  return dayjs(date).format('MMM D, YYYY')
 }
 
 watch(query, val => {
