@@ -11,9 +11,12 @@ const DECIMAL = /^(\d+[.,]?\d*|[.,]\d+)$/
 
 const readers = {
   // Thousands may be grouped in either language's way; a fraction may only be zeros.
+  // 500.00 is refused, because it can be an unfinished 500.000.
   whole(text) {
     const [, amount, grouping, decimal] = WHOLE.exec(text) || []
-    return amount && !(grouping && grouping === decimal) ? amount.replace(/\D/g, '') : null
+    if (!amount || (grouping && grouping === decimal)) return null
+    if (decimal && amount !== '0' && amount.length <= 3) return null
+    return amount.replace(/\D/g, '')
   },
   rate: (text) => readers.months(text.replace(/\s*%$/, '')),
   months: (text) => DECIMAL.exec(text)?.[1].replace(',', '.') ?? null,

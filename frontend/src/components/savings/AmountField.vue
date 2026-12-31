@@ -8,7 +8,8 @@
         autocomplete="off"
         placeholder="0"
         :value="input.display.value"
-        @focus="input.onFocus?.()"
+        @focus="input.onFocus"
+        @beforeinput="input.onBeforeinput?.($event)"
         @input="input.onInput"
         @blur="input.onBlur"
       />

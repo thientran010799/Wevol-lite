@@ -506,13 +506,18 @@ Actions: `fetchOverview`, `saveGold`, `sellGold`, `revertGold`, `removeGold`, `s
   either it is clearly one number, or it is not used and the form cannot be saved.
   - Whole đồng (prices, principal, withdrawn amount): plain digits, or thousands grouped by `.`, `,`
     or spaces in either language's way, with an optional currency sign and zero fraction. `8000000`,
-    `8.000.000` and `8,000,000.00` are all 8 million; `12.5`, `-5` and `1e6` are not amounts. The
-    amount as understood is shown below the field while typing ("= 8.000.000 ₫").
+    `8.000.000` and `8,000,000.00` are all 8 million; `12.5`, `-5` and `1e6` are not amounts. A zero
+    fraction after one to three ungrouped digits (`500.00`) is refused, because it can be an
+    unfinished `500.000`. The amount as understood is shown below the field while typing
+    ("= 8.000.000 ₫").
+  - An amount already in a whole-đồng field is edited as plain digits (`8000000`): they replace the
+    grouped text on focus, also stay on a language switch, and are grouped again on leaving.
+    Separators the user types stay until then.
   - Rate and term: both `.` and `,` are the decimal separator, once. `6.125` and a term of 6.5 are
     read as such and get the message of their own limit.
   - Unclear text shows its error on leaving the field or saving, not while typing, and stays for
-    correction. On leaving the field or switching language a clear number is shown in the active
-    language.
+    correction. On leaving the field, or switching language while not editing an amount, a clear
+    number is shown in the active language.
   - Quantity follows the app's general rule, where the separators depend on the language; the
     "= N chỉ" line shows the result.
   - Pasting a longer account number keeps its last 4 characters, not counting spaces.
