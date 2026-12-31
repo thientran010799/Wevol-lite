@@ -1,5 +1,5 @@
 <template>
-  <select v-model="unit" :aria-label="t('savings.unit.label')">
+  <select v-model="unit" :aria-label="t('savings.unit.label')" style="width: 6.5rem; flex-shrink: 0">
     <option v-for="value in GOLD_UNITS" :key="value" :value="value">{{ t('savings.unit.' + value) }}</option>
   </select>
 </template>

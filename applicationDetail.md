@@ -96,7 +96,7 @@ No auth headers are sent from the frontend. The backend always uses these consta
 - Tailwind CSS v4
 - vuedraggable (trip stop reordering)
 - Translations: an in-house module, `src/i18n/` (no i18n library)
-- Tests: Node's built-in runner (`npm test`), for the `src/i18n/` helpers
+- Tests: Node's built-in runner (`npm test`), for the `src/i18n/` helpers and `src/utils/savingsForm.js`
 
 ---
 
@@ -143,7 +143,9 @@ Wevol-lite/
     └── src/
         ├── App.vue                        ← minimal, no auth bootstrap
         ├── main.js
-        ├── api/axios.js                   ← plain axios, no JWT interceptor
+        ├── api/
+        │   ├── axios.js                   ← plain axios, no JWT interceptor
+        │   └── savings.js                 ← the 12 /api/savings requests; each returns the overview
         ├── router/index.js                ← no auth guards; hidden features redirect to /dashboard
         ├── stores/
         │   ├── auth.js                    ← couple profile, persisted via GET/PUT /api/couple
@@ -151,13 +153,14 @@ Wevol-lite/
         │   ├── gallery.js
         │   ├── media.js
         │   ├── trip.js
+        │   ├── savings.js                 ← savings overview and its changes, see §9 "Savings"
         │   ├── search.js
         │   └── ui.js
         ├── i18n/                          ← Vietnamese / English, see §9 "Language"
         │   ├── index.js                   ← what the app imports: t(), tList(), locale, formatters, appError(), toMessage()
         │   ├── locale.js                  ← active language: detection, storage, <html lang>
         │   ├── translate.js               ← lookup, {params}, plurals, fallback to English
-        │   ├── format.js                  ← dates, numbers, money
+        │   ├── format.js                  ← dates, times (always Vietnam time), numbers, money, đồng, percentages
         │   ├── amount.js                  ← reading and showing typed amounts
         │   ├── tripText.js                ← trip dates, duration, day titles, status and category labels
         │   ├── messages/en.js, vi.js      ← all UI texts; same keys in both files
@@ -166,9 +169,20 @@ Wevol-lite/
         │   ├── useAmountInput.js          ← amount field: holds a number, shows localised text
         │   └── useTripCollapse.js         ← collapsed trip sections, persisted per trip in localStorage
         ├── constants/
+        │   ├── savings.js                 ← gold types, units, interest payouts and the API's limits
         │   ├── stopTypes.js               ← trip stop types (value, icon, tint) + getStopType(); labels are in src/i18n/messages
         │   └── features.js                ← feature visibility flags (memories, gallery), isFeatureEnabled(), SEARCH_TYPE
+        ├── utils/
+        │   ├── savingsForm.js             ← savings forms: checks, request bodies, field texts, lượng → chỉ, stale-form check
+        │   └── savingsForm.test.js        ← run by `npm test`
         ├── components/
+        │   ├── savings/                   ← used only by SavingsView
+        │   │   ├── SavingsSection.vue     ← title, active/all filter, Add, empty state
+        │   │   ├── SavingsCard.vue        ← one gold holding or deposit
+        │   │   ├── SavingsDialog.vue      ← shared dialog frame: checks, sends, shows errors, blocks stale forms
+        │   │   ├── GoldHoldingDialog.vue, SellGoldDialog.vue, GoldPriceDialog.vue
+        │   │   ├── DepositDialog.vue, WithdrawDepositDialog.vue
+        │   │   └── FormField.vue, AmountField.vue, UnitSelect.vue
         │   ├── AppShell.vue               ← sidebar + mobile nav (no NotificationBell); nav items filtered by feature flags
         │   ├── AddMemoryDialog.vue
         │   ├── AddAlbumDialog.vue
@@ -191,6 +205,7 @@ Wevol-lite/
             ├── GalleryFolderView.vue      ← photos inside album; hidden (gallery flag off)
             ├── TripsView.vue              ← trip list + checklist readiness count
             ├── TripDetailView.vue         ← itinerary + stops + budget + preparation checklist
+            ├── SavingsView.vue            ← total, gold prices, gold and bank deposits
             └── ProfileView.vue            ← set couple name + start date + anniversary (persisted); language switch
 ```
 
@@ -465,6 +480,27 @@ the app follows the browser until the user picks a language.
 - **Enum values** sent to the backend never change; labels are `status.<value>`,
   `stopType.<value>` and `category.<value>`. User-entered content is never translated.
 
+### Savings
+
+`src/stores/savings.js` holds the last overview received from `/api/savings` (`overview`, null
+until the first load), `loading`, `loadError` and `pending`. The server does all calculation:
+every action sends one request and replaces `overview` with the reply, and nothing changes on
+screen before it. `pending` is true during a change and disables every action on the page.
+
+Actions: `fetchOverview`, `saveGold`, `sellGold`, `revertGold`, `removeGold`, `saveGoldPrice`,
+`saveDeposit`, `withdrawDeposit`, `undoWithdrawDeposit`, `removeDeposit`.
+
+- **A failed change** leaves `overview` as it was and throws an `appError`. A 400 carries
+  `fields`, the names the API rejected; the dialog shows its own translated text for each and
+  never the backend's. After any other failure the store loads the overview once, because a
+  change whose reply was lost may have been saved. The message says whether that load worked.
+- **A stale form cannot be saved.** A dialog keeps the copy of the record it was opened with. If a
+  reload shows that the record changed, saving is blocked and the dialog offers "Load latest data",
+  which fills the form again. If the record is gone, or its status no longer allows the action, it
+  can only be closed. Calculated values do not count as a change.
+- **Today** is `overview.today`, never the device's date. When the page becomes visible again on a
+  later Vietnam date, the overview is loaded again.
+
 ---
 
 ## 10. Photo Upload Flow
@@ -486,12 +522,12 @@ Colors and styles match the original Wevol app (CSS variables in `src/assets/the
 
 - Background: soft white with gradient orbs (pastel pink top-right, pastel blue bottom-left)
 - Sidebar: glassmorphic, 80px wide, floats on desktop
-- Mobile: bottom navigation bar (3 tabs, evenly spaced) + top header bar
+- Mobile: bottom navigation bar (4 tabs of equal width, 10px labels below 420px so "Dòng thời gian" fits at 360px) + top header bar
 - Primary gradient: `var(--gradient-primary)` (blue-to-pink)
 - Cards: `var(--color-surface)` background, subtle border
 - Font: system sans-serif
 
-Nav tabs: Dashboard · Trips · Timeline (Memories and Gallery appear in their original positions when their flags are re-enabled)
+Nav tabs: Dashboard · Trips · Timeline · Savings (Memories and Gallery appear in their original positions when their flags are re-enabled)
 
 ---
 
@@ -506,7 +542,7 @@ docker compose up -d      # starts Postgres on :5432, backend on :8080
 cd frontend
 npm install
 npm run dev               # → http://localhost:5173
-npm test                  # i18n and amount helpers
+npm test                  # i18n, amount and savings form helpers
 ```
 
 Vite dev proxy: all `/api/*` → `http://localhost:8080`
@@ -528,6 +564,7 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 | Trip preparation checklist | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js`, `trip/` backend | Items with optional category, template chips (bulk add), tick-off, drag-drop reorder, readiness count on the trips list |
 | Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | A failed search shows a message in the dropdown. Searches trips via tsvector (`type=trips`, placeholder "Search trips…") while memories are hidden; memories + trips when re-enabled |
 | Profile | `ProfileView.vue`, `stores/auth.js`, `couple/` backend | Set couple name, start date, anniversary; persisted via GET/PUT `/api/couple` |
+| Savings | `SavingsView.vue`, `components/savings/`, `stores/savings.js`, `utils/savingsForm.js`, `savings/` backend | Total savings split into gold and bank deposits, gold profit or loss and expected interest. Gold: add in chỉ or lượng, edit, delete, sell all or part, undo a sale; valued at a price per type entered by hand, or at cost with "No current price". Deposits: add, edit, delete, maturity date and expected interest, withdraw with the actual amount, undo; deposits maturing in 1–30 days are highlighted. Each list shows active items or all. Amounts are shown as `12.500.000 ₫` / `12,500,000 ₫`. Limits are in §8 |
 | Language | `src/i18n/`, `ProfileView.vue` | Vietnamese and English, chosen under Profile & Settings and applied at once without a reload; remembered on the device, first follows the browser language. Covers texts, plurals, dates (`05/04/2026` / `Apr 5, 2026`), numbers and amounts; checklist template chips add items in the active language |
 
 ---
@@ -545,3 +582,7 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 - The hidden Memories and Gallery screens, their Add dialogs and the dashboard's Recent Memories block are not translated. If a flag is turned on before that, they stay in English while the shared dialogs and navigation follow the language.
 - Phone keypads offer only the decimal key of the device's region, which may not be the one the app language expects. This affects decimals only.
 - The language choice is per device; other open tabs pick it up on reload.
+- Savings are not protected: there is no login, so anyone with the URL can see and change them. Only the last 4 characters of an account number are kept.
+- Gold prices are entered by hand and have no history; saving a price replaces the previous one.
+- If the reply to "Add" is lost, the app cannot tell whether the item was saved: it reloads the list and asks the user to check before trying again.
+- Two people editing the same deposit at once: the last save wins.

@@ -140,7 +140,7 @@
             :style="isActive(item) ? 'color: var(--pastel-blue-dark)' : 'color: var(--muted-foreground)'"
           />
           <span
-            class="max-w-full truncate text-[11px]"
+            class="max-w-full truncate text-[10px] min-[420px]:text-xs"
             :style="isActive(item)
               ? 'color: var(--pastel-blue-dark); font-weight: 700'
               : 'color: var(--muted-foreground); font-weight: 400'"
