@@ -70,11 +70,11 @@ Wevol-lite/
 │   └── src/main/
 │       ├── resources/
 │       │   ├── application.yml
-│       │   └── db/migration/   # Flyway V1..V6 (schema, search vectors, couples, trip checklist, stop-type remap)
+│       │   └── db/migration/   # Flyway V1..V7 (schema, search vectors, couples, trip checklist, stop-type remap, savings)
 │       └── java/com/wevol/
 │           ├── WevolApplication.java
-│           ├── config/         # AppConstants, R2Config, CorsConfig
-│           ├── exception/      # GlobalExceptionHandler, AppException
+│           ├── config/         # AppConstants, ClockConfig, R2Config, CorsConfig
+│           ├── exception/      # GlobalExceptionHandler, AppException, FieldValidationException
 │           └── <feature>/      # one package per domain, each with:
 │               ├── controller/ #   REST endpoints (/api/...)
 │               ├── service/    #   business logic
@@ -82,7 +82,7 @@ Wevol-lite/
 │               ├── entity/     #   JPA entities (DB tables)
 │               └── dto/        #   request/response records
 │
-│           Feature packages: memory/  media/  trip/  search/  couple/
+│           Feature packages: memory/  media/  trip/  search/  couple/  savings/
 │
 └── frontend/                   # Vue 3 SPA
     ├── vite.config.js          # dev server; proxies /api/* → localhost:8080
