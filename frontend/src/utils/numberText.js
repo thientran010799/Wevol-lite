@@ -10,12 +10,12 @@ const WHOLE = new RegExp(`^${CURRENCY}\\s*(\\d+|[1-9]\\d{0,2}([., ])\\d{3}(?:\\2
 const DECIMAL = /^(\d+[.,]?\d*|[.,]\d+)$/
 
 const readers = {
-  // Thousands may be grouped in either language's way; a fraction may only be zeros.
-  // 500.00 is refused, because it can be an unfinished 500.000.
+  // Thousands may be grouped in either language's way. A zero fraction needs a grouped
+  // amount with another separator: 500.00 can be an unfinished 500.000, and one stray key
+  // makes 5000.00 of 500000.
   whole(text) {
     const [, amount, grouping, decimal] = WHOLE.exec(text) || []
-    if (!amount || (grouping && grouping === decimal)) return null
-    if (decimal && amount !== '0' && amount.length <= 3) return null
+    if (!amount || (decimal && (!grouping || grouping === decimal))) return null
     return amount.replace(/\D/g, '')
   },
   rate: (text) => readers.months(text.replace(/\s*%$/, '')),

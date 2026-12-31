@@ -507,8 +507,8 @@ Actions: `fetchOverview`, `saveGold`, `sellGold`, `revertGold`, `removeGold`, `s
   - Whole đồng (prices, principal, withdrawn amount): plain digits, or thousands grouped by `.`, `,`
     or spaces in either language's way, with an optional currency sign and zero fraction. `8000000`,
     `8.000.000` and `8,000,000.00` are all 8 million; `12.5`, `-5` and `1e6` are not amounts. A zero
-    fraction after one to three ungrouped digits (`500.00`) is refused, because it can be an
-    unfinished `500.000`. The amount as understood is shown below the field while typing
+    fraction is accepted only on a grouped amount: `500.00` can be an unfinished `500.000`, and
+    one stray key makes `5000.00` of `500000`. The amount as understood is shown below the field while typing
     ("= 8.000.000 ₫").
   - An amount already in a whole-đồng field is edited as plain digits (`8000000`): they replace the
     grouped text on focus, also stay on a language switch, and are grouped again on leaving.
