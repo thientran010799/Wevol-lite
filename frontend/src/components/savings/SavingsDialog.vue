@@ -82,8 +82,8 @@ const panel = ref(null)
 const invalid = ref([])   // field names
 const failure = ref(null) // { key, params }
 
-const refusedFields = new Set() // amount fields whose last edit was refused
-provide('refusedFields', refusedFields)
+const saveAttempts = ref(0) // amount fields point out an unclear text on each one
+provide('saveAttempts', saveAttempts)
 
 const errorOf = (field) =>
   (invalid.value.includes(field) ? props.rules.messages(props.context)[field] : null)
@@ -144,8 +144,9 @@ async function save() {
   // Also stops a second click that arrives before the button is disabled.
   if (store.pending || props.conflict) return
   failure.value = null
+  saveAttempts.value++
   invalid.value = props.rules.check(props.form, props.context)
-  if (!invalid.value.length && !refusedFields.size) {
+  if (!invalid.value.length) {
     try {
       await props.submit(props.rules.body(props.form))
       emit('close')

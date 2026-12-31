@@ -334,8 +334,9 @@ export default {
       withdrawnDate: 'Choose a date from the start date to today.',
       withdrawnAmount: 'Enter an amount in whole đồng, from 0 to {max}.',
       unclear: {
-        whole: 'That was not clearly an amount in whole đồng, so it was not used. Enter the amount again.',
-        decimal: 'That was not clearly a number, so it was not used. Enter the number again.',
+        whole: 'This is not clearly an amount in whole đồng. Write it like {example}.',
+        rate: 'This is not clearly a rate. Write it like {example}.',
+        months: 'This is not clearly a number of months. Write it like {example}.',
       },
     },
     conflict: {

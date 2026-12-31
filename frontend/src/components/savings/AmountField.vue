@@ -1,5 +1,5 @@
 <template>
-  <FormField v-slot="{ field }" :label="label" :hint="hint" :error="refused ? { key: 'savings.invalid.unclear.' + kind } : error">
+  <FormField v-slot="{ field }" :label="label" :hint="hintText" :error="shownError">
     <div class="flex items-center gap-2">
       <input
         v-bind="field"
@@ -7,8 +7,10 @@
         :inputmode="kind === 'whole' ? 'numeric' : 'decimal'"
         autocomplete="off"
         placeholder="0"
-        :value="display"
-        v-on="listeners"
+        :value="input.display.value"
+        @focus="input.onFocus?.()"
+        @input="input.onInput"
+        @blur="input.onBlur"
       />
       <slot>
         <span class="shrink-0 text-xs font-medium" style="color: var(--color-text-muted)">{{ unit }}</span>
@@ -18,9 +20,10 @@
 </template>
 
 <script setup>
-import { inject, onUnmounted, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useAmountInput } from '@/composables/useAmountInput'
 import { useNumberInput } from '@/composables/useNumberInput'
+import { formatVnd } from '@/i18n'
 import FormField from './FormField.vue'
 
 const props = defineProps({
@@ -28,30 +31,37 @@ const props = defineProps({
   hint:  { type: String, default: '' },
   error: { type: Object, default: null },
   unit:  { type: String, default: '₫' }, // or a control in the slot
-  // whole: đồng. decimal: a rate or months, with either separator as the decimal one.
-  // quantity: as in the rest of the app, the separators follow the language.
+  // whole (đồng), rate or months: see utils/numberText. quantity: as in the rest of the
+  // app, the separators follow the language.
   kind:  { type: String, default: 'whole' },
 })
 
 const value = defineModel({ type: Number, default: null })
 const access = { get: () => value.value, set: (typed) => { value.value = typed } }
 
-function useQuantity() {
-  const { display, onFocus, onInput, onBlur } = useAmountInput({ ...access, live: true })
-  return { display, refused: false, listeners: { focus: onFocus, input: onInput, blur: onBlur } }
-}
+// Set on leaving the field and on every attempt to save.
+const checked = ref(false)
+watch(inject('saveAttempts'), () => { checked.value = true })
 
-const { display, refused, listeners } = props.kind === 'quantity'
-  ? useQuantity()
-  : useNumberInput({ ...access, kind: props.kind })
+const input = props.kind === 'quantity'
+  ? useAmountInput({ ...access, live: true })
+  : useNumberInput({ ...access, kind: props.kind, checked })
 
-// The dialog does not save while a field shows refused text: the value it still holds is
-// not the one the user just entered.
-const refusedFields = inject('refusedFields')
-const self = {}
-watch(() => props.kind !== 'quantity' && refused.value, (now) => {
-  if (now) refusedFields.add(self)
-  else refusedFields.delete(self)
-}, { flush: 'sync' })
-onUnmounted(() => refusedFields.delete(self))
+const EXAMPLES = { whole: 8000000, rate: 6.5, months: 6 }
+
+const shownError = computed(() => {
+  if (!input.unclear?.value) return props.error
+  return checked.value
+    ? { key: 'savings.invalid.unclear.' + props.kind, params: { example: EXAMPLES[props.kind] } }
+    : null
+})
+
+// The amount as understood, always before saving. Its line stays when there is none, so
+// the form does not move while typing; an error takes its place.
+const hintText = computed(() => {
+  if (props.kind !== 'whole') return props.hint
+  const known = value.value != null && !input.unclear.value
+  const reading = known ? `= ${formatVnd(value.value)}` : shownError.value ? '' : '\u00a0'
+  return [reading, props.hint].filter(Boolean).join('\n')
+})
 </script>

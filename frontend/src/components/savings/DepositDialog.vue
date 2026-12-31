@@ -33,14 +33,14 @@
     <div class="grid grid-cols-2 gap-4">
       <AmountField
         v-model="form.annualRate"
-        kind="decimal"
+        kind="rate"
         unit="%"
         :label="t('savings.deposit.annualRate')"
         :error="error('annualRate')"
       />
       <AmountField
         v-model="form.termMonths"
-        kind="decimal"
+        kind="months"
         :unit="t('savings.deposit.monthUnit')"
         :label="t('savings.deposit.termMonths')"
         :error="error('termMonths')"

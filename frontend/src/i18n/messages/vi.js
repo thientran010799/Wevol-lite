@@ -333,8 +333,9 @@ export default {
       withdrawnDate: 'Chọn ngày từ ngày gửi đến hôm nay.',
       withdrawnAmount: 'Nhập số tiền theo đồng, không có số lẻ, từ 0 đến {max}.',
       unclear: {
-        whole: 'Nội dung vừa nhập không rõ là số tiền nguyên theo đồng nên không được dùng. Vui lòng nhập lại số tiền.',
-        decimal: 'Nội dung vừa nhập không rõ là một con số nên không được dùng. Vui lòng nhập lại.',
+        whole: 'Chưa rõ số tiền là bao nhiêu đồng. Hãy nhập như {example}.',
+        rate: 'Chưa rõ lãi suất là bao nhiêu. Hãy nhập như {example}.',
+        months: 'Chưa rõ kỳ hạn là bao nhiêu tháng. Hãy nhập như {example}.',
       },
     },
     conflict: {

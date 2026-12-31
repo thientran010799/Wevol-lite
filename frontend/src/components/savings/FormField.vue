@@ -2,7 +2,7 @@
   <div>
     <label :for="id" class="block text-xs font-medium mb-1.5" style="color: var(--color-text-muted)">{{ label }}</label>
     <slot :field="field" />
-    <p v-if="hint" :id="id + '-hint'" class="text-xs mt-1" style="color: var(--color-text-muted)">{{ hint }}</p>
+    <p v-if="hint" :id="id + '-hint'" class="text-xs mt-1 whitespace-pre-line" style="color: var(--color-text-muted)">{{ hint }}</p>
     <p v-if="error" :id="id + '-error'" data-field-error class="text-xs mt-1" style="color: var(--destructive)">{{ t(error.key, error.params) }}</p>
   </div>
 </template>

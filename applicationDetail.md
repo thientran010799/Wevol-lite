@@ -167,7 +167,7 @@ Wevol-lite/
         │   └── i18n.test.js               ← run by `npm test`
         ├── composables/
         │   ├── useAmountInput.js          ← amount field: holds a number, shows localised text
-        │   ├── useNumberInput.js          ← savings amounts, rate and term: refuses unclear text, see §9 "Savings"
+        │   ├── useNumberInput.js          ← savings amounts, rate and term: keeps the text, gives the number it means, see §9 "Savings"
         │   └── useTripCollapse.js         ← collapsed trip sections, persisted per trip in localStorage
         ├── constants/
         │   ├── savings.js                 ← gold types, units, interest payouts and the API's limits
@@ -175,7 +175,7 @@ Wevol-lite/
         │   └── features.js                ← feature visibility flags (memories, gallery), isFeatureEnabled(), SEARCH_TYPE
         ├── utils/                         ← plain helpers; *.test.js are run by `npm test`
         │   ├── savingsForm.js             ← savings forms: checks, request bodies, field texts, lượng → chỉ, stale-form check
-        │   ├── numberText.js              ← what a typed or pasted number means in a savings field
+        │   ├── numberText.js              ← reads and shows the text of a savings number field
         │   └── replyOrder.js              ← tells whether a reply is older than the data shown
         ├── components/
         │   ├── savings/                   ← used only by SavingsView
@@ -502,17 +502,20 @@ Actions: `fetchOverview`, `saveGold`, `sellGold`, `revertGold`, `removeGold`, `s
   reload shows that the record changed, saving is blocked and the dialog offers "Load latest data",
   which fills the form again. If the record is gone, or its status no longer allows the action, it
   can only be closed. Calculated values do not count as a change.
-- **Number fields.** An edit gives exactly the number entered or is refused with an error, and a
-  form with refused text cannot be saved.
-  - Whole đồng (prices, principal, withdrawn amount): `.` and `,` are never decimals, and thousands
-    are grouped again while typing. A paste may be plain digits or thousands grouped in either
-    language's way, with a currency sign and a zero fraction (`8.000.000,00`). Anything else, such as
-    `12.5` or `-5`, is refused and the field keeps its value.
-  - Rate and term: both `.` and `,` are the decimal separator, shown in the active language. A second
-    separator is refused. `6.125` is kept as typed, and the form then asks for at most 2 decimals.
+- **Number fields.** The field keeps the text as typed or pasted, and the whole text is read at once:
+  either it is clearly one number, or it is not used and the form cannot be saved.
+  - Whole đồng (prices, principal, withdrawn amount): plain digits, or thousands grouped by `.`, `,`
+    or spaces in either language's way, with an optional currency sign and zero fraction. `8000000`,
+    `8.000.000` and `8,000,000.00` are all 8 million; `12.5`, `-5` and `1e6` are not amounts. The
+    amount as understood is shown below the field while typing ("= 8.000.000 ₫").
+  - Rate and term: both `.` and `,` are the decimal separator, once. `6.125` and a term of 6.5 are
+    read as such and get the message of their own limit.
+  - Unclear text shows its error on leaving the field or saving, not while typing, and stays for
+    correction. On leaving the field or switching language a clear number is shown in the active
+    language.
   - Quantity follows the app's general rule, where the separators depend on the language; the
     "= N chỉ" line shows the result.
-  - Pasting a longer account number keeps its last 4 characters.
+  - Pasting a longer account number keeps its last 4 characters, not counting spaces.
 - **Keyboard.** While a savings dialog is open the rest of the app is inert and Tab stays inside.
   Escape closes it, except during a request. Focus then returns to the button that opened it, or to
   its section when that button is gone.
