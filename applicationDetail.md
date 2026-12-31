@@ -370,7 +370,8 @@ All endpoints are public (no auth header required). `/api/memories`, `/api/media
 An unreadable value is reported alone, before the other fields are checked, and is
 never repeated in the response. Nested fields are named like `items[1].title`.
 A few trip rules checked in the service (e.g. a reorder with `dayNumber < 1`) answer 400 with
-`{ status, message }` only.
+`{ status, message }` only. A missing required query parameter (`GET /api/search` without
+`q`) still answers 400 with Spring's default body, `{ timestamp, status, error, path }`.
 
 ### Memories — `/api/memories`
 | Method | Path | Description |
