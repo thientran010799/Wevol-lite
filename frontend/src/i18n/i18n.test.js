@@ -2,7 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { pickLocale, locale, setLocale } from './locale.js'
 import { createTranslator } from './translate.js'
-import { formatNumber, formatMoney, formatDate, formatDayMonth, formatDateRange } from './format.js'
+import {
+  formatNumber, formatMoney, formatVnd, formatPercent, formatDate, formatDayMonth, formatDateRange, formatDateTime,
+} from './format.js'
 import { sanitizeAmount, groupAmount, parseAmount, amountToText, formatAmountInput } from './amount.js'
 import { appError, toMessage, t } from './index.js'
 import { tripDates, tripDuration, dayDate, dayTitle, statusLabel, categoryLabel } from './tripText.js'
@@ -80,6 +82,24 @@ test('money', () => {
   assert.equal(formatMoney(1500000, 'VND', 'vi'), '1.500.000 VND')
   assert.equal(formatMoney(12.5, 'USD', 'vi'), '12,5 USD')
   assert.equal(formatMoney(0, null, 'en'), '0 VND')
+})
+
+test('đồng, percentages and gains', () => {
+  // The space does not break, so the symbol stays with its amount.
+  assert.equal(formatVnd(12500000, {}, 'vi'), '12.500.000\u00a0₫')
+  assert.equal(formatVnd(12500000, {}, 'en'), '12,500,000\u00a0₫')
+  assert.equal(formatVnd(99999999999999, {}, 'en'), '99,999,999,999,999\u00a0₫')
+  assert.equal(formatVnd(2000000, { signed: true }, 'vi'), '+2.000.000\u00a0₫')
+  assert.equal(formatVnd(-2000000, { signed: true }, 'vi'), '-2.000.000\u00a0₫')
+  assert.equal(formatVnd(0, { signed: true }, 'vi'), '0\u00a0₫')
+  assert.equal(formatPercent(29.58, {}, 'vi'), '29,58%')
+  assert.equal(formatPercent(5, { signed: true }, 'en'), '+5%')
+})
+
+test('a moment is shown in Vietnam time on any device', () => {
+  assert.equal(formatDateTime('2026-12-31T03:15:00Z', 'vi'), '31/12/2026 10:15')
+  assert.equal(formatDateTime('2026-12-31T17:30:00.123456Z', 'en'), 'Jan 1, 2027 00:30')
+  assert.equal(formatDateTime(null, 'en'), '')
 })
 
 test('parseAmount follows the typed rules of each language', () => {

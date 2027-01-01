@@ -91,12 +91,13 @@ Wevol-lite/
         ├── main.js  App.vue
         ├── router/index.js     # route definitions
         ├── api/                # Axios client + per-feature API modules
-        ├── stores/             # Pinia: auth, memory, media, gallery, trip, search, ui
-        ├── views/              # routed pages (Dashboard, Timeline, Memories, Gallery, Trips, Profile, detail views)
+        ├── stores/             # Pinia: auth, memory, media, gallery, trip, savings, search, ui
+        ├── views/              # routed pages (Dashboard, Timeline, Memories, Gallery, Trips, Savings, Profile, detail views)
         ├── i18n/               # Vietnamese/English: language state, texts (messages/), date and amount helpers, tests
-        ├── composables/        # reusable view logic (useTripCollapse, useAmountInput)
-        ├── constants/          # shared constants (stopTypes, features)
-        ├── components/         # shared UI (dialogs, AppShell, SearchBar, EditActionBar, icons/)
+        ├── composables/        # reusable view logic (useTripCollapse, useAmountInput, useNumberInput)
+        ├── constants/          # shared constants (stopTypes, savings, features)
+        ├── utils/              # plain helpers with tests (savingsForm, numberText, replyOrder)
+        ├── components/         # shared UI (dialogs, AppShell, SearchBar, EditActionBar, icons/); savings/ = Savings page parts
         └── assets/
 ```
 
@@ -115,7 +116,7 @@ adding a feature, mirror this layout rather than grouping by layer at the top le
 - **UI text goes in `src/i18n/messages/`**, always in **both** `en.js` and `vi.js`, and is
   read with `t()`. Stores keep raw data and i18n keys, never translated or formatted text.
 - Format dates and numbers with the helpers from `@/i18n`; never call `toLocaleString()`
-  without a locale. Run `npm test` in `frontend/` after changing `src/i18n/`.
+  without a locale. Run `npm test` in `frontend/` after changing `src/i18n/` or `src/utils/`.
 
 ## Key Features → Files
 
@@ -131,6 +132,7 @@ adding a feature, mirror this layout rather than grouping by layer at the top le
 | Trip preparation checklist (categories, drag-drop, readiness count) | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js` | `trip/` |
 | Full-text search (Postgres tsvector; trips only via `type=trips` while memories are hidden) | `SearchBar.vue`, `stores/search.js` | `search/` |
 | Couple profile (name, start date, anniversary) | `ProfileView.vue`, `stores/auth.js` | `couple/` |
+| Savings (gold, gold prices, bank deposits) | `SavingsView.vue`, `components/savings/`, `stores/savings.js`, `utils/savingsForm.js` | `savings/` |
 | Language switch (Vietnamese / English, per device) | `src/i18n/`, `ProfileView.vue` | — |
 
 ## Keeping the Docs in Sync

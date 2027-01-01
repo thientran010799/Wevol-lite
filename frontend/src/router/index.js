@@ -18,6 +18,7 @@ const routes = [
       gated(FEATURES.gallery,  { path: 'gallery/:folderId', component: () => import('@/views/GalleryFolderView.vue'), props: true }),
       { path: 'trips',              component: () => import('@/views/TripsView.vue') },
       { path: 'trips/:id',          component: () => import('@/views/TripDetailView.vue'), props: true },
+      { path: 'savings',            component: () => import('@/views/SavingsView.vue') },
       { path: 'profile',            component: () => import('@/views/ProfileView.vue') },
     ],
   },
