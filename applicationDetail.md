@@ -51,7 +51,8 @@ Browser
         ├── /api/media + /api/albums
         ├── /api/trips
         ├── /api/search
-        └── /api/couple
+        ├── /api/couple
+        └── /api/savings
               │
               ├── Neon PostgreSQL (all tables in public schema)
               └── Cloudflare R2 (photo storage, presigned URLs)
@@ -82,6 +83,7 @@ No auth headers are sent from the frontend. The backend always uses these consta
 - Flyway migrations
 - PostgreSQL 16 (Neon)
 - AWS SDK v2 (S3 API for Cloudflare R2)
+- JUnit 5 + Mockito + MockMvc (`spring-boot-starter-test`): unit tests for savings and the error handler. Run them on JDK 17 with `mvn test`; the Docker build skips them
 - No Spring Security, no RabbitMQ, no Redis
 
 ### Frontend
@@ -112,21 +114,25 @@ Wevol-lite/
 ├── backend/
 │   ├── Dockerfile
 │   ├── pom.xml
+│   ├── src/test/java/com/wevol/           ← unit tests (savings/, exception/)
 │   └── src/main/
 │       ├── java/com/wevol/
 │       │   ├── WevolApplication.java
 │       │   ├── config/
 │       │   │   ├── AppConstants.java      ← COUPLE_ID and USER_ID constants
+│       │   │   ├── ClockConfig.java       ← Clock in Asia/Ho_Chi_Minh, the source of "today" for savings
 │       │   │   ├── CorsConfig.java        ← allows all origins
 │       │   │   └── R2Config.java          ← S3Client, S3Presigner, CORS setup
 │       │   ├── exception/
 │       │   │   ├── AppException.java
+│       │   │   ├── FieldValidationException.java  ← 400 with a message per field
 │       │   │   └── GlobalExceptionHandler.java
 │       │   ├── memory/                    ← Memory CRUD
 │       │   ├── media/                     ← Album CRUD + R2 presign/confirm
 │       │   ├── trip/                      ← Trip + TripStop CRUD
 │       │   ├── search/                    ← Full-text search (PostgreSQL tsvector)
-│       │   └── couple/                    ← Couple profile (name, start_date, anniversary)
+│       │   ├── couple/                    ← Couple profile (name, start_date, anniversary)
+│       │   └── savings/                   ← Gold holdings, gold prices, bank deposits; SavingsCalculator does all amounts
 │       └── resources/
 │           ├── application.yml
 │           └── db/migration/
@@ -135,7 +141,8 @@ Wevol-lite/
 │               ├── V3__add_search_vectors.sql  ← tsvector + triggers
 │               ├── V4__add_couples_table.sql   ← couples table + seed row
 │               ├── V5__add_trip_checklist.sql  ← trip_checklist_items table
-│               └── V6__remap_trip_stop_types.sql  ← remap trip_stops.place_type to living/moving/food/shopping/other
+│               ├── V6__remap_trip_stop_types.sql  ← remap trip_stops.place_type to living/moving/food/shopping/other
+│               └── V7__add_savings.sql        ← gold_holdings, gold_prices, bank_deposits
 └── frontend/
     ├── vercel.json                        ← SPA rewrite rule
     ├── vite.config.js                     ← proxy /api → backend
@@ -310,11 +317,73 @@ Wevol-lite/
 Indexed on `(trip_id, position)`. Ordering is by `position` only — completed
 items are never re-sorted.
 
+### gold_holdings
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| couple_id | UUID | always COUPLE_ID constant, indexed |
+| gold_type | VARCHAR(20) | SJC_BAR / RING_9999 / GOLD_24K / GOLD_18K / OTHER (checked) |
+| quantity_chi | NUMERIC(7,2) | in chỉ, > 0 |
+| buy_price_per_chi | NUMERIC(10,0) | VND, > 0 |
+| buy_date | DATE | required |
+| shop | VARCHAR(255) | |
+| note | VARCHAR(1000) | |
+| sell_date | DATE | null = held; not before `buy_date` |
+| sell_price_per_chi | NUMERIC(10,0) | VND, > 0; set together with `sell_date` |
+| version | BIGINT | default 0, raised by every change (optimistic lock) |
+| created_at | TIMESTAMPTZ | |
+| updated_at | TIMESTAMPTZ | |
+
+### gold_prices
+| Column | Type | Notes |
+|---|---|---|
+| couple_id | UUID | composite PK |
+| gold_type | VARCHAR(20) | composite PK, same five types |
+| price_per_chi | NUMERIC(10,0) | VND, > 0 |
+| updated_at | TIMESTAMPTZ | time of the last save |
+
+One current price per type and no history. No row means the price was never set.
+
+### bank_deposits
+| Column | Type | Notes |
+|---|---|---|
+| id | UUID PK | |
+| couple_id | UUID | always COUPLE_ID constant, indexed |
+| bank_name | VARCHAR(255) | required |
+| account_last4 | VARCHAR(4) | optional; last 4 characters only, a full number is never stored |
+| principal | NUMERIC(12,0) | VND, > 0 |
+| annual_rate | NUMERIC(5,2) | percent, > 0 and ≤ 100 |
+| term_months | SMALLINT | 1–120 |
+| start_date | DATE | required |
+| interest_payout | VARCHAR(20) | AT_MATURITY / MONTHLY |
+| note | VARCHAR(1000) | |
+| withdrawn_date | DATE | null = not withdrawn; not before `start_date` |
+| withdrawn_amount | NUMERIC(14,0) | VND, ≥ 0; set together with `withdrawn_date` |
+| created_at | TIMESTAMPTZ | |
+| updated_at | TIMESTAMPTZ | |
+
+Savings statuses (held, sold, active, matured, withdrawn) and calculated amounts are
+not stored. The savings time columns carry a time zone, unlike those of the other tables.
+
 ---
 
 ## 8. API Endpoints
 
 All endpoints are public (no auth header required). `/api/memories`, `/api/media` and `/api/albums` stay public and reachable while Memories and Gallery are hidden in the UI.
+
+### Errors (all endpoints)
+| Status | When | Body |
+|---|---|---|
+| 400 | Invalid field, unreadable value (e.g. a bad date) or malformed path value | `{ status, message: "Validation failed", errors: { "<field>": "<message>" } }` |
+| 400 | Missing body, or not usable JSON | `{ status, message: "Malformed request" }` |
+| 404 | Unknown id | `{ status, message }` |
+| 409 | The row was changed by another request at the same moment, or the action does not fit its state | `{ status, message }` |
+
+An unreadable value is reported alone, before the other fields are checked, and is
+never repeated in the response. Nested fields are named like `items[1].title`.
+A few trip rules checked in the service (e.g. a reorder with `dayNumber < 1`) answer 400 with
+`{ status, message }` only. A missing required query parameter (`GET /api/search` without
+`q`) still answers 400 with Spring's default body, `{ timestamp, status, error, path }`.
 
 ### Memories — `/api/memories`
 | Method | Path | Description |
@@ -407,6 +476,78 @@ The UI sends `type` from `SEARCH_TYPE` in `constants/features.js`: `trips` while
 
 Operates on the single seeded couple row (COUPLE_ID). Response shape:
 `{ name, startDate, anniversary }`.
+
+### Savings — `/api/savings`
+| Method | Path | Body | Success |
+|---|---|---|---|
+| GET | `/api/savings` | — | 200 |
+| POST | `/api/savings/gold` | gold holding | 201 |
+| PUT | `/api/savings/gold/{id}` | gold holding + `version` | 200 |
+| DELETE | `/api/savings/gold/{id}` | — | 200 |
+| POST | `/api/savings/gold/{id}/sell` | `{ quantityChi, sellDate, sellPricePerChi, version }` | 200 |
+| POST | `/api/savings/gold/{id}/revert` | — | 200 |
+| PUT | `/api/savings/gold-prices/{goldType}` | `{ pricePerChi }` | 200 |
+| POST | `/api/savings/deposits` | deposit | 201 |
+| PUT | `/api/savings/deposits/{id}` | deposit | 200 |
+| DELETE | `/api/savings/deposits/{id}` | — | 200 |
+| POST | `/api/savings/deposits/{id}/withdraw` | `{ withdrawnDate, withdrawnAmount }` | 200 |
+| POST | `/api/savings/deposits/{id}/undo-withdraw` | — | 200 |
+
+**Every endpoint, including the deletes, returns the whole overview**, read in the same
+transaction as the change:
+
+- `today`: the date in Vietnam (`Asia/Ho_Chi_Minh`), which all date rules and statuses use.
+- `summary`: `{ totalSavings, goldValue, goldPercent, bankPrincipal, bankPercent,
+  goldUnrealizedProfit, expectedBankInterest }`. Counts held gold and deposits that are not
+  withdrawn. Gold without a price counts at cost. Never null; all 0 when nothing is saved.
+- `goldPrices`: always five `{ goldType, pricePerChi, updatedAt }`, null when never set.
+- `goldHoldings`: `{ id, version, status, goldType, quantityChi, buyPricePerChi, buyDate, shop,
+  note, totalCost, currentPricePerChi, currentValue, unrealizedProfit, unrealizedProfitPercent,
+  sellDate, sellPricePerChi, realizedProfit }`. `status` is `HELD` or `SOLD`. The current and
+  unrealized fields are null when sold or when the type has no price; the last three are null
+  unless sold.
+- `deposits`: `{ id, status, bankName, accountLast4, principal, annualRate, termMonths, startDate,
+  interestPayout, note, maturityDate, expectedInterest, expectedTotal, daysUntilMaturity,
+  maturingSoon, withdrawnDate, withdrawnAmount }`. `status` is `ACTIVE`, `MATURED` (on or after
+  the maturity date) or `WITHDRAWN`. `daysUntilMaturity` is null unless active; `maturingSoon`
+  means active with 1–30 days left.
+
+Held gold comes first by newest buy date, then sold by newest sell date. Open deposits come
+first by nearest maturity, then withdrawn by newest withdrawal.
+
+**Requests.** Gold holding: `{ goldType, quantityChi, buyPricePerChi, buyDate, shop?, note? }`.
+Deposit: `{ bankName, accountLast4?, principal, annualRate, termMonths, startDate,
+interestPayout, note? }`. PUT replaces every field, so an omitted optional one is cleared. Text is
+trimmed and blank optional text becomes null. Dates are `YYYY-MM-DD`.
+
+| Field | Limit |
+|---|---|
+| `quantityChi` | > 0, ≤ 99,999.99, up to 2 decimals; a sale is at most the quantity held |
+| prices per chỉ | whole đồng, 1 – 9,999,999,999 |
+| `principal` | whole đồng, 1 – 999,999,999,999 |
+| `withdrawnAmount` | whole đồng, 0 – 99,999,999,999,999 |
+| `annualRate` | > 0, ≤ 100, up to 2 decimals |
+| `termMonths` | whole number, 1–120 |
+| `accountLast4` | at most 4 characters; longer is rejected, never cut |
+| `shop`, `bankName` / `note` | 255 / 1000 characters |
+| `buyDate` | 1900-01-01 to today; not after the sell date of a sold holding |
+| `sellDate` | buy date to today |
+| `startDate` | 1900-01-01 to 2100-12-31; not after an existing withdrawal |
+| `withdrawnDate` | start date to today |
+
+**Calculation** uses `BigDecimal` only, rounded half up to whole đồng (percentages to 2
+decimals). Interest = principal × rate × term ÷ 1200, whichever payout is chosen. Maturity =
+start date + term in calendar months. The summary adds up the rounded item amounts, and
+`bankPercent` = 100 − `goldPercent`.
+
+**Selling** everything keeps the row and its id. Selling a part lowers the original quantity and
+adds a sold row with the same purchase details, both or neither. Reverting clears the sale of that
+row only and does not merge it back.
+
+**409** is returned for a stale `version` on edit or sell, selling a sold holding, reverting a held
+one, withdrawing twice, and undoing a deposit that is not withdrawn. Two identical sales sent at
+once give one 200 and one 409. Deposits have no version: changes to one deposit run one after the
+other and the last edit wins.
 
 ---
 
