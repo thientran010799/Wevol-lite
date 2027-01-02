@@ -3,9 +3,9 @@ package com.wevol.savings.dto;
 /** Limits and messages shared by the savings requests. */
 final class SavingsRules {
 
-    static final String GOLD_TYPES = "SJC_BAR|RING_9999|GOLD_24K|GOLD_18K|OTHER";
+    static final String GOLD_TYPES = "SJC_BAR|RING_9999|GOLD_24K|GOLD_23K|GOLD_18K|OTHER";
     static final String GOLD_TYPES_MESSAGE =
-            "Gold type must be one of: SJC_BAR, RING_9999, GOLD_24K, GOLD_18K, OTHER";
+            "Gold type must be one of: SJC_BAR, RING_9999, GOLD_24K, GOLD_23K, GOLD_18K, OTHER";
     static final String PAYOUTS = "AT_MATURITY|MONTHLY";
     static final String PAYOUTS_MESSAGE = "Interest payout must be one of: AT_MATURITY, MONTHLY";
 

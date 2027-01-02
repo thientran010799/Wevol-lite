@@ -70,7 +70,7 @@ Wevol-lite/
 │   └── src/main/
 │       ├── resources/
 │       │   ├── application.yml
-│       │   └── db/migration/   # Flyway V1..V7 (schema, search vectors, couples, trip checklist, stop-type remap, savings)
+│       │   └── db/migration/   # Flyway V1..V8 (schema, search vectors, couples, trip checklist, stop-type remap, savings, 23K gold type)
 │       └── java/com/wevol/
 │           ├── WevolApplication.java
 │           ├── config/         # AppConstants, ClockConfig, R2Config, CorsConfig
