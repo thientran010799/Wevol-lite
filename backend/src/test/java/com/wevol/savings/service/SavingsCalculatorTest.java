@@ -186,7 +186,9 @@ class SavingsCalculatorTest {
     void emptyOverviewIsAllZeros() {
         SavingsOverviewResponse r = SavingsCalculator.overview(TODAY, List.of(), List.of(), List.of());
         assertSummary(r.summary(), "0", "0", "0", "0", "0", "0", "0");
-        assertThat(r.goldPrices()).extracting("goldType").containsExactly((Object[]) GoldType.values());
+        assertThat(r.goldPrices()).extracting("goldType").containsExactly(
+                GoldType.SJC_BAR, GoldType.RING_9999, GoldType.GOLD_24K,
+                GoldType.GOLD_23K, GoldType.GOLD_18K, GoldType.OTHER);
         assertThat(r.goldPrices()).allMatch(p -> p.pricePerChi() == null && p.updatedAt() == null);
         assertThat(r.goldHoldings()).isEmpty();
         assertThat(r.deposits()).isEmpty();
@@ -212,6 +214,39 @@ class SavingsCalculatorTest {
                 List.of(priced, unpriced, sold("9", "8000000", "9000000")), prices,
                 List.of(open, withdrawn)).summary();
         assertThat(after).isEqualTo(before);
+    }
+
+    @Test
+    void goldPriceAffectsOnlyItsOwnTypeAndTheSummary() {
+        GoldHolding gold23k = held("2", "7000000");
+        gold23k.setGoldType(GoldType.GOLD_23K);
+        GoldHolding gold24k = held("1", "8000000");
+        gold24k.setGoldType(GoldType.GOLD_24K);
+        GoldHolding other = held("1", "5000000");
+        other.setGoldType(GoldType.OTHER);
+        List<GoldHolding> holdings = List.of(gold23k, gold24k, other);
+        GoldPrice price24k = new GoldPrice(UUID.randomUUID(), GoldType.GOLD_24K, new BigDecimal("8400000"), CREATED);
+        GoldPrice priceOther = new GoldPrice(UUID.randomUUID(), GoldType.OTHER, new BigDecimal("5500000"), CREATED);
+        GoldPrice price23k = new GoldPrice(UUID.randomUUID(), GoldType.GOLD_23K, new BigDecimal("7500000"), CREATED);
+
+        SavingsOverviewResponse before = SavingsCalculator.overview(TODAY, holdings,
+                List.of(price24k, priceOther), List.of());
+        GoldHoldingResponse unpriced = holding(before, gold23k);
+        assertThat(unpriced.currentPricePerChi()).isNull();
+        assertThat(unpriced.currentValue()).isNull();
+        assertThat(unpriced.unrealizedProfit()).isNull();
+        // 23K counts at its cost of 14,000,000.
+        assertSummary(before.summary(), "27900000", "27900000", "100", "0", "0", "900000", "0");
+
+        SavingsOverviewResponse after = SavingsCalculator.overview(TODAY, holdings,
+                List.of(price24k, priceOther, price23k), List.of());
+        GoldHoldingResponse priced = holding(after, gold23k);
+        assertThat(priced.currentValue()).isEqualTo(new BigDecimal("15000000"));
+        assertThat(priced.unrealizedProfit()).isEqualTo(new BigDecimal("1000000"));
+        assertSummary(after.summary(), "28900000", "28900000", "100", "0", "0", "1900000", "0");
+
+        assertThat(holding(after, gold24k)).isEqualTo(holding(before, gold24k));
+        assertThat(holding(after, other)).isEqualTo(holding(before, other));
     }
 
     @Test
@@ -260,6 +295,11 @@ class SavingsCalculatorTest {
                 s.bankPercent(), s.goldUnrealizedProfit(), s.expectedBankInterest()))
                 .usingElementComparator(BigDecimal::compareTo)
                 .containsExactly(java.util.Arrays.stream(expected).map(BigDecimal::new).toArray(BigDecimal[]::new));
+    }
+
+    private static GoldHoldingResponse holding(SavingsOverviewResponse overview, GoldHolding holding) {
+        return overview.goldHoldings().stream()
+                .filter(h -> h.id().equals(holding.getId())).findFirst().orElseThrow();
     }
 
     private static BigDecimal interest(String principal, String rate, int term) {

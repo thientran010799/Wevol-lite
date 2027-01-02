@@ -142,7 +142,8 @@ Wevol-lite/
 │               ├── V4__add_couples_table.sql   ← couples table + seed row
 │               ├── V5__add_trip_checklist.sql  ← trip_checklist_items table
 │               ├── V6__remap_trip_stop_types.sql  ← remap trip_stops.place_type to living/moving/food/shopping/other
-│               └── V7__add_savings.sql        ← gold_holdings, gold_prices, bank_deposits
+│               ├── V7__add_savings.sql        ← gold_holdings, gold_prices, bank_deposits
+│               └── V8__add_gold_23k.sql       ← allow GOLD_23K in gold_holdings and gold_prices
 └── frontend/
     ├── vercel.json                        ← SPA rewrite rule
     ├── vite.config.js                     ← proxy /api → backend
@@ -339,7 +340,7 @@ items are never re-sorted.
 |---|---|---|
 | id | UUID PK | |
 | couple_id | UUID | always COUPLE_ID constant, indexed |
-| gold_type | VARCHAR(20) | SJC_BAR / RING_9999 / GOLD_24K / GOLD_18K / OTHER (checked) |
+| gold_type | VARCHAR(20) | SJC_BAR / RING_9999 / GOLD_24K / GOLD_23K / GOLD_18K / OTHER (checked) |
 | quantity_chi | NUMERIC(7,2) | in chỉ, > 0 |
 | buy_price_per_chi | NUMERIC(10,0) | VND, > 0 |
 | buy_date | DATE | required |
@@ -355,7 +356,7 @@ items are never re-sorted.
 | Column | Type | Notes |
 |---|---|---|
 | couple_id | UUID | composite PK |
-| gold_type | VARCHAR(20) | composite PK, same five types |
+| gold_type | VARCHAR(20) | composite PK, same six types |
 | price_per_chi | NUMERIC(10,0) | VND, > 0 |
 | updated_at | TIMESTAMPTZ | time of the last save |
 
@@ -517,7 +518,9 @@ transaction as the change:
 - `summary`: `{ totalSavings, goldValue, goldPercent, bankPrincipal, bankPercent,
   goldUnrealizedProfit, expectedBankInterest }`. Counts held gold and deposits that are not
   withdrawn. Gold without a price counts at cost. Never null; all 0 when nothing is saved.
-- `goldPrices`: always five `{ goldType, pricePerChi, updatedAt }`, null when never set.
+- `goldPrices`: always six `{ goldType, pricePerChi, updatedAt }`, in the order `SJC_BAR`,
+  `RING_9999`, `GOLD_24K`, `GOLD_23K`, `GOLD_18K`, `OTHER`. `pricePerChi` and `updatedAt` are
+  null when never set.
 - `goldHoldings`: `{ id, version, status, goldType, quantityChi, buyPricePerChi, buyDate, shop,
   note, totalCost, currentPricePerChi, currentValue, unrealizedProfit, unrealizedProfitPercent,
   sellDate, sellPricePerChi, realizedProfit }`. `status` is `HELD` or `SOLD`. The current and

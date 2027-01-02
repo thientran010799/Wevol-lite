@@ -62,9 +62,10 @@ class SavingsRequestValidationTest {
     @ParameterizedTest
     @CsvSource({"quantityChi,0.01", "quantityChi,0.5", "quantityChi,99999.99", "buyPricePerChi,1",
             "buyPricePerChi,9999999999", "buyPricePerChi,8E6", "buyDate,'\"1900-01-01\"'",
-            "goldType,'\"RING_9999\"'", "goldType,'\"OTHER\"'", "shop,null"})
+            "goldType,'\"RING_9999\"'", "goldType,'\"GOLD_23K\"'", "goldType,'\"OTHER\"'", "shop,null"})
     void goldAccepts(String field, String value) throws Exception {
         assertThat(invalidFields(with(GOLD, field, value), CreateGoldHoldingRequest.class)).isEmpty();
+        assertThat(invalidFields(with(GOLD_UPDATE, field, value), UpdateGoldHoldingRequest.class)).isEmpty();
     }
 
     @ParameterizedTest
@@ -72,7 +73,7 @@ class SavingsRequestValidationTest {
             "quantityChi,100000", "quantityChi,1E2147483647", "buyPricePerChi,0", "buyPricePerChi,-1",
             "buyPricePerChi,1.5", "buyPricePerChi,6.0", "buyPricePerChi,10000000000",
             "buyPricePerChi,1E2147483647", "buyDate,'\"1899-12-31\"'", "buyDate,'\"0026-05-01\"'",
-            "goldType,'\"SILVER\"'", "goldType,'\"1\"'", "goldType,1", "goldType,'\"sjc_bar\"'",
+            "goldType,'\"GOLD_22K\"'", "goldType,'\"SILVER\"'", "goldType,'\"1\"'", "goldType,1", "goldType,'\"sjc_bar\"'",
             "goldType,'\"\"'", "note,'\"a\\u0000b\"'"})
     void goldRejects(String field, String value) throws Exception {
         assertThat(invalidFields(with(GOLD, field, value), CreateGoldHoldingRequest.class)).containsExactly(field);
