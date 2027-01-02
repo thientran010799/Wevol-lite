@@ -157,7 +157,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Home, LayoutDashboard, Heart, Camera, MapPin, Calendar, PiggyBank } from '@lucide/vue'
+import { Home, LayoutDashboard, Heart, Camera, Plane, Calendar, PiggyBank } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
 import { isFeatureEnabled } from '@/constants/features'
 import { t } from '@/i18n'
@@ -170,7 +170,7 @@ const navItems = [
   { labelKey: 'nav.dashboard', to: '/dashboard',          icon: Home,     mobileIcon: LayoutDashboard, prefix: '/dashboard' },
   { labelKey: 'nav.memories',  to: '/memories',            icon: Heart,    mobileIcon: Heart,           prefix: '/memories', feature: 'memories' },
   { labelKey: 'nav.gallery',   to: '/gallery',             icon: Camera,   mobileIcon: Camera,          prefix: '/gallery',  feature: 'gallery' },
-  { labelKey: 'nav.trips',     to: '/trips',               icon: MapPin,   mobileIcon: MapPin,          prefix: '/trips' },
+  { labelKey: 'nav.trips',     to: '/trips',               icon: Plane,    mobileIcon: Plane,           prefix: '/trips' },
   { labelKey: 'nav.timeline',  to: '/dashboard/timeline',  icon: Calendar, mobileIcon: Calendar,        prefix: '/dashboard/timeline' },
   { labelKey: 'nav.savings',   to: '/savings',             icon: PiggyBank, mobileIcon: PiggyBank,      prefix: '/savings' },
 ]

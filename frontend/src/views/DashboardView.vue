@@ -154,7 +154,7 @@
 import { computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { useRouter } from 'vue-router'
-import { Heart, Camera, MapPin } from '@lucide/vue'
+import { Heart, Camera, Plane } from '@lucide/vue'
 import { useAuthStore } from '@/stores/auth'
 import { useMemoryStore } from '@/stores/memory'
 import { useTripStore } from '@/stores/trip'
@@ -204,7 +204,7 @@ const statCards = computed(() => [
   },
   {
     label: t('dashboard.adventures'), value: tripStore.trips.length, route: '/trips',
-    icon: MapPin,
+    icon: Plane,
     bg: 'background: var(--gradient-soft)',
     iconBg: 'background: var(--pastel-blue)',
   },

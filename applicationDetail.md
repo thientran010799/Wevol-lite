@@ -694,7 +694,7 @@ Colors and styles match the original Wevol app (CSS variables in `src/assets/the
 - Cards: `var(--color-surface)` background, subtle border
 - Font: system sans-serif
 
-Nav tabs: Dashboard · Trips · Timeline · Savings (Memories and Gallery appear in their original positions when their flags are re-enabled)
+Nav tabs: Dashboard · Trips · Timeline · Savings (Memories and Gallery appear in their original positions when their flags are re-enabled). Trips uses a plane icon (Lucide `Plane`), as do the plan-trip button and the Dashboard trips card.
 
 ---
 

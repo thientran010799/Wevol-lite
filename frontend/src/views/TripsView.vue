@@ -12,7 +12,7 @@
           style="background: var(--gradient-primary); border: none"
           @click="showAdd = true"
         >
-          <MapPin class="w-4 h-4" />
+          <Plane class="w-4 h-4" />
           <span class="hidden sm:inline">{{ t('trips.plan') }}</span>
           <span class="sm:hidden">{{ t('trips.new') }}</span>
         </button>
@@ -117,7 +117,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
-import { MapPin } from '@lucide/vue'
+import { Plane } from '@lucide/vue'
 import { useTripStore } from '@/stores/trip'
 import { t, formatMoney } from '@/i18n'
 import { tripDates, statusLabel } from '@/i18n/tripText'
