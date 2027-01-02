@@ -3,9 +3,12 @@
 // Relative imports: `npm test` runs in Node, which does not know the `@/` alias.
 import { LIMITS } from '../constants/savings.js'
 
-// Rounded to 2 decimals, because 1.13 * 10 is 11.299999999999999.
+// The rounding only removes floating-point noise: 1.13 * 10 is 11.299999999999999 and
+// 0.7 / 10 is 0.06999999999999999. The field holds at most 2 decimals, so a typed quantity
+// is never rounded: 1.25 phân stays 0.125 chỉ, which the form rejects.
 export function toChi(value, unit) {
   if (value == null) return null
+  if (unit === 'PHAN') return Math.round(value * 100) / 1000
   return unit === 'LUONG' ? Math.round(value * 1000) / 100 : value
 }
 

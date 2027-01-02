@@ -18,6 +18,20 @@ test('lượng become chỉ without floating-point remainders', () => {
   }
 })
 
+test('phân become chỉ without floating-point remainders', () => {
+  assert.equal(toChi(5, 'PHAN'), 0.5)
+  assert.equal(toChi(0.1, 'PHAN'), 0.01)
+  assert.equal(toChi(0.7, 'PHAN'), 0.07)
+  assert.equal(toChi(21, 'PHAN'), 2.1)
+  assert.equal(toChi(1.25, 'PHAN'), 0.125) // too fine, and not rounded
+  assert.equal(toChi(null, 'PHAN'), null)
+})
+
+test('types and units are listed in order', () => {
+  assert.deepEqual(GOLD_TYPES, ['SJC_BAR', 'RING_9999', 'GOLD_24K', 'GOLD_23K', 'GOLD_18K', 'OTHER'])
+  assert.deepEqual(GOLD_UNITS, ['PHAN', 'CHI', 'LUONG'])
+})
+
 const gold = (changes) => ({
   goldType: 'SJC_BAR', quantity: 2, unit: 'LUONG', buyPricePerChi: 8000000, buyDate: '2026-05-01', shop: '', note: ' ', ...changes,
 })
@@ -26,6 +40,20 @@ test('gold: request body', () => {
   assert.deepEqual(goldForm.body(gold({ shop: ' ABC ' })), {
     goldType: 'SJC_BAR', quantityChi: 20, buyPricePerChi: 8000000, buyDate: '2026-05-01', shop: 'ABC', note: null,
   })
+})
+
+test('gold: phân', () => {
+  const phan = (quantity) => gold({ quantity, unit: 'PHAN' })
+  const check = (quantity) => goldForm.check(phan(quantity), { today, sellDate: null })
+  assert.equal(goldForm.body(phan(5)).quantityChi, 0.5)
+  // Every multiple of 0.1 phân up to 10,000, then the last ones below the limit.
+  const exact = (tenths) => {
+    assert.equal(toChi(tenths / 10, 'PHAN'), Number(`${tenths}e-2`))
+    assert.deepEqual(check(tenths / 10), [])
+  }
+  for (let tenths = 1; tenths <= 100_000; tenths++) exact(tenths)
+  for (let tenths = 9_990_000; tenths <= 9_999_999; tenths++) exact(tenths)
+  for (const quantity of [null, 0, 0.05, 1.25, 1_000_000]) assert.deepEqual(check(quantity), ['quantityChi'])
 })
 
 test('gold: limits', () => {
@@ -58,6 +86,16 @@ test('sale: at most the quantity held, from the buy date to today', () => {
   assert.deepEqual(check({ sellDate: '2027-01-01' }), ['sellDate'])
   assert.deepEqual(check({ sellPricePerChi: 0 }), ['sellPricePerChi'])
   assert.deepEqual(saleForm.body(sale({ quantity: 0.2, unit: 'LUONG' })), { quantityChi: 2, sellDate: today, sellPricePerChi: 9000000 })
+})
+
+test('sale: phân', () => {
+  const check = (quantity) => saleForm.check(
+    { quantity, unit: 'PHAN', sellPricePerChi: 9000000, sellDate: today },
+    { today, holding: { quantityChi: 2, buyDate: '2026-05-01' } },
+  )
+  assert.deepEqual(check(5), [])
+  assert.deepEqual(check(20), [])
+  assert.deepEqual(check(21), ['quantityChi'])
 })
 
 test('price', () => {

@@ -181,7 +181,7 @@ Wevol-lite/
         │   ├── stopTypes.js               ← trip stop types (value, icon, tint) + getStopType(); labels are in src/i18n/messages
         │   └── features.js                ← feature visibility flags (memories, gallery), isFeatureEnabled(), SEARCH_TYPE
         ├── utils/                         ← plain helpers; *.test.js are run by `npm test`
-        │   ├── savingsForm.js             ← savings forms: checks, request bodies, field texts, lượng → chỉ, stale-form check
+        │   ├── savingsForm.js             ← savings forms: checks, request bodies, field texts, phân and lượng → chỉ, stale-form check
         │   ├── numberText.js              ← reads and shows the text of a savings number field
         │   └── replyOrder.js              ← tells whether a reply is older than the data shown
         ├── components/
@@ -659,8 +659,10 @@ Actions: `fetchOverview`, `saveGold`, `sellGold`, `revertGold`, `removeGold`, `s
   - Unclear text shows its error on leaving the field or saving, not while typing, and stays for
     correction. On leaving the field, or switching language while not editing an amount, a clear
     number is shown in the active language.
-  - Quantity follows the app's general rule, where the separators depend on the language; the
-    "= N chỉ" line shows the result.
+  - Quantity follows the app's general rule, where the separators depend on the language. Its
+    unit is phân, chỉ (the default) or lượng: 1 phân = 0.1 chỉ, 1 lượng = 10 chỉ. Only chỉ are sent,
+    and the "= N chỉ" line shows the result. A quantity finer than 0.01 chỉ (0.1 phân) is rejected,
+    not rounded.
   - Pasting a longer account number keeps its last 4 characters, not counting spaces.
 - **Keyboard.** While a savings dialog is open the rest of the app is inert and Tab stays inside.
   Escape closes it, except during a request. Focus then returns to the button that opened it, or to
@@ -731,7 +733,7 @@ Backend reads `.env` via Docker Compose. Frontend reads `VITE_API_URL` from `.en
 | Trip preparation checklist | `TripDetailView.vue`, `TripsView.vue`, `stores/trip.js`, `trip/` backend | Items with optional category, template chips (bulk add), tick-off, drag-drop reorder, readiness count on the trips list |
 | Full-text search | `SearchBar.vue`, `stores/search.js`, `search/` backend | A failed search shows a message in the dropdown. Searches trips via tsvector (`type=trips`, placeholder "Search trips…") while memories are hidden; memories + trips when re-enabled |
 | Profile | `ProfileView.vue`, `stores/auth.js`, `couple/` backend | Set couple name, start date, anniversary; persisted via GET/PUT `/api/couple` |
-| Savings | `SavingsView.vue`, `components/savings/`, `stores/savings.js`, `utils/savingsForm.js`, `savings/` backend | Total savings split into gold and bank deposits, gold profit or loss and expected interest. Gold: add in chỉ or lượng, edit, delete, sell all or part, undo a sale; valued at a price per type entered by hand, or at cost with "No current price". Deposits: add, edit, delete, maturity date and expected interest, withdraw with the actual amount, undo; deposits maturing in 1–30 days are highlighted. Each list shows active items or all. Amounts are shown as `12.500.000 ₫` / `12,500,000 ₫`. Limits are in §8 |
+| Savings | `SavingsView.vue`, `components/savings/`, `stores/savings.js`, `utils/savingsForm.js`, `savings/` backend | Total savings split into gold and bank deposits, gold profit or loss and expected interest. Gold: SJC bars, 9999 rings, 24K, 23K, 18K or other; add in phân, chỉ or lượng, edit, delete, sell all or part, undo a sale; valued at a price per type entered by hand, or at cost with "No current price". Deposits: add, edit, delete, maturity date and expected interest, withdraw with the actual amount, undo; deposits maturing in 1–30 days are highlighted. Each list shows active items or all. Amounts are shown as `12.500.000 ₫` / `12,500,000 ₫`. Limits are in §8 |
 | Language | `src/i18n/`, `ProfileView.vue` | Vietnamese and English, chosen under Profile & Settings and applied at once without a reload; remembered on the device, first follows the browser language. Covers texts, plurals, dates (`05/04/2026` / `Apr 5, 2026`), numbers and amounts; checklist template chips add items in the active language |
 
 ---
