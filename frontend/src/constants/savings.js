@@ -1,11 +1,11 @@
 // Savings values and limits. They must match the backend (applicationDetail.md §8).
 // Labels are translated: `savings.goldType.<value>` and `savings.payout.<value>`.
-export const GOLD_TYPES = ['SJC_BAR', 'RING_9999', 'GOLD_24K', 'GOLD_18K', 'OTHER']
+export const GOLD_TYPES = ['SJC_BAR', 'RING_9999', 'GOLD_24K', 'GOLD_23K', 'GOLD_18K', 'OTHER']
 
 export const INTEREST_PAYOUTS = ['AT_MATURITY', 'MONTHLY']
 
-// Quantity units in the form. The API takes chỉ only; 1 lượng = 10 chỉ.
-export const GOLD_UNITS = ['CHI', 'LUONG']
+// Quantity units in the form. The API takes chỉ only; 1 phân = 0.1 chỉ, 1 lượng = 10 chỉ.
+export const GOLD_UNITS = ['PHAN', 'CHI', 'LUONG']
 
 export const LIMITS = Object.freeze({
   quantityChi:     99_999.99,
